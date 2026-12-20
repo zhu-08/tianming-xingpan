@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+<!-- 天命星盘图形标志 · 使用许可见项目随附的 LICENSE。 -->
+<g stroke="#ffbd82" stroke-linecap="round">
+<path d="M7 26a17.6 17.6 0 0 1 27-17M41 22A17.6 17.6 0 0 1 14 39" stroke-width="1.8"/>
+<ellipse cx="24" cy="24" rx="23.7" ry="8.4" transform="rotate(-40 24 24)" stroke-width="1.5"/>
+</g>
+<path d="M24 7c1.5 12 3.6 15.5 13 17-9.4 1.6-11.5 5-13 17-1.6-12-3.6-15.4-13-17 9.4-1.5 11.4-5 13-17Z" fill="#ffd1a1"/>
+<circle cx="37.6" cy="8.8" r="2.2" fill="#ffecce"/></svg>

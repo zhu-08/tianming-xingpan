@@ -1,0 +1,16 @@
+CC BY-SA 4.0   https://creativecommons.org/licenses/by-sa/4.0/
+HYG Stellar Database © David Nash, Astronexus. Selected fields, rounded and filtered.
+https://github.com/astronexus/HYG-Database
+Stellarium Chinese (Karrie Berglund, Sun Shuwei) and Chinese Song Dynasty
+(Sun Shuwei). Adapted star-line records where applicable.
+https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese
+https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese_song_dynasty
+
+CC BY 4.0   https://creativecommons.org/licenses/by/4.0/
+中国古天文基础参考星表 · 何勃亮  https://doi.org/10.12149/100877
+Solar System Scope. Resampled spherical maps. https://www.solarsystemscope.com/textures/
+
+中国星空 · 齐锐、万昊宜 / China-VO   ESA Hipparcos, Gaia
+Moon surface · NASA GSFC SVS / Ernie Wright, LRO, LROC (NASA/GSFC/Arizona State University).
+
+These notices apply to the identified materials only.
