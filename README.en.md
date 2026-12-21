@@ -6,6 +6,8 @@ Find the Big Dipper, follow its two pointer stars to Polaris, then see the same 
 
 **Get started** — Download and extract the project, then open `index.html` in a browser. It works offline on desktop and mobile. No account or installation is required.
 
+https://github.com/user-attachments/assets/b82672f0-5f52-4771-8f61-1d19a057f522
+
 <!-- public-links -->
 
 ![The Northern Dipper highlighted on the Chinese star map. Its seven stars appear in the side panel.](docs/preview-en.png)
