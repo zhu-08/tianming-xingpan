@@ -23,10 +23,24 @@
     hours,
     degrees,
     formatAlt,
-    formatMansion,
+
     regions,
-    vaults,
+    vaults: baseVaults,
   } = X.Astro
+  const L = X.Locale,
+    T = L.t,
+    formatMansion = (m) => L.mansionPos(m),
+    vaults = { ...baseVaults }
+  const setVaultNames = () => {
+    for (const [id, name] of Object.entries(baseVaults)) vaults[id] = T(name)
+  }
+  setVaultNames()
+  const namedBook = (g) => (L.en ? 'Read in Cilin' : L.han('查读「' + g.core + '」'))
+  const Nstars = (g) => L.textCount(g.members.length, '星', 'star')
+  const localDateTime = (ms, zone = S.obs.zone, seconds = true) => {
+    const iso = dateTime(ms, zone)
+    return (L.en ? L.calendarDate(iso) : iso.slice(0, 10)) + ' ' + iso.slice(11, seconds ? 19 : 16)
+  }
   const { icon, Orbs, Sky } = X,
     sky = $('#sky'),
     panel = $('#inspector'),
@@ -58,7 +72,7 @@
       data,
       'aria-pressed="' + on + '" aria-label="' + esc(title) + '" title="' + esc(title) + '"',
     )
-  const select = (id, options, key, label = '选项') =>
+  const select = (id, options, key, label = T('选项')) =>
     '<label class="selectWrap"><select id="' +
     id +
     '" aria-label="' +
@@ -118,6 +132,18 @@
     ['东京', 35.676, 139.65, 9],
     ['伦敦', 51.5074, -0.1278, 0],
     ['纽约', 40.7128, -74.006, -5],
+    ['洛杉矶', 34.0522, -118.2437, -8],
+    ['芝加哥', 41.8781, -87.6298, -6],
+    ['温哥华', 49.2827, -123.1207, -8],
+    ['多伦多', 43.6532, -79.3832, -5],
+    ['新德里', 28.6139, 77.209, 5.5],
+    ['奥克兰', -36.8509, 174.7645, 12],
+    ['开普敦', -33.9249, 18.4241, 2],
+    ['圣保罗', -23.5505, -46.6333, -3],
+    ['柏林', 52.52, 13.405, 1],
+    ['巴黎', 48.8566, 2.3522, 1],
+    ['首尔', 37.5665, 126.978, 9],
+    ['曼谷', 13.7563, 100.5018, 7],
     ['悉尼', -33.8688, 151.2093, 10],
   ].map(([name, lat, lon, zone]) => ({ name, lat, lon, zone }))
   const defaults = {
@@ -140,12 +166,14 @@
   }
   const config = { ...defaults, ...get('layers', {}) }
   const obs = get('observatory', observatories[0])
+  const start = X.Routes.read(location.href)
+  const canLink = Boolean(X.Routes.base(location.href))
   const S = {
     page: 'sky',
     tab: 'target',
     time: Date.now(),
     obs,
-    atlas: get('atlas', 'naoc'),
+    atlas: start.chart || get('atlas', 'naoc'),
     layers: config,
     options: { limit: 10, ...get('rules', {}) },
     mode: 'disc',
@@ -165,7 +193,8 @@
     timer = 0,
     playId = 0,
     flash = 0
-  S.sel = { group: f.atlas.lookup('北斗').n }
+  const requested = X.Routes.find(f.atlas, start.star)
+  S.sel = { group: (requested || f.atlas.lookup('北斗')).n }
   X.paintIcons(document)
   const setOn = (b, on) => b.setAttribute('aria-pressed', String(!!on))
   const mobile = () => matchMedia('(max-width: 850px)').matches
@@ -190,7 +219,7 @@
       '<div class="modalHead"><h2 id="modalTitle">' +
       title +
       '</h2>' +
-      sq('close', 'close', '关闭') +
+      sq('close', 'close', T('关闭')) +
       '</div>' +
       content
     if (!modal.open) modal.showModal()
@@ -214,10 +243,10 @@
     const g = fr.atlas.groups[sel.group],
       star = fr.atlas.stars[sel.star],
       u = fr.planets[sel.body]
-    if (u) return { title: u.name, p: u.p, body: u, g: u.hit?.group }
+    if (u) return { title: T(u.name), p: u.p, body: u, g: u.hit?.group }
     if (!g) return null
     return {
-      title: star ? memberName(star, g) : g.name,
+      title: star ? L.star(star, g) : L.group(g, 'plain'),
       g,
       star,
       p: star ? fr.frame.points[star.i] : fr.frame.groups[g.n].p,
@@ -250,7 +279,7 @@
   function switchTheme() {
     document.documentElement.toggleAttribute('data-light', !!config.light)
     const b = $('[data-act=theme]'),
-      label = config.light ? '切换夜间配色' : '切换日间配色'
+      label = config.light ? T('切换夜间配色') : T('切换日间配色')
     b.innerHTML = icon(config.light ? 'moon' : 'sun', 19)
     b.title = label
     b.setAttribute('aria-label', label)
@@ -297,25 +326,25 @@
     $('#timeline').setAttribute('aria-valuetext', f.calendar.clock)
   }
   function rail() {
-    $('#date').textContent = f.calendar.date.replaceAll('-', '.')
+    $('#date').textContent = L.calendarDate(f.calendar.date)
     $('#clock').textContent = f.calendar.clock
-    $('#city').textContent = S.obs.name
-    $('#when').title = f.calendar.lunar + ' · UTC' + (S.obs.zone >= 0 ? '+' : '') + S.obs.zone
-    $('#phase').textContent = f.moon.name
+    $('#city').textContent = L.place(S.obs.name)
+    $('#when').title = L.lunar(f.calendar) + ' · UTC' + (S.obs.zone >= 0 ? '+' : '') + S.obs.zone
+    $('#phase').textContent = T(f.moon.name)
     $('#lit').textContent = (f.moon.light * 100).toFixed(1) + '%'
     Orbs.badge($('#moon'), 1, f)
     setOn($('#now'), S.live)
-    $('#now').title = S.live ? '定格当前时刻' : '回到当前时刻'
+    $('#now').title = S.live ? T('定格当前时刻') : T('回到当前时刻')
     const b = $('[data-act=play]')
     b.innerHTML = icon(S.playing ? 'pause' : 'play', 18, true)
-    b.setAttribute('aria-label', S.playing ? '暂停' : '推演')
+    b.setAttribute('aria-label', S.playing ? T('暂停') : T('推演'))
     tickMarks()
   }
   function legend() {
     $('#legend').innerHTML = [
-      ['ecliptic', '黄道', '#f2bf75'],
-      ['eq', '天赤道', '#83baf3'],
-      ['horizon', '地平圈', '#60d2c4'],
+      ['ecliptic', T('黄道'), '#f2bf75'],
+      ['eq', T('天赤道'), '#83baf3'],
+      ['horizon', T('地平圈'), '#60d2c4'],
     ]
       .map(([key, name, color]) =>
         btn(
@@ -331,24 +360,58 @@
   function targetInfo(p) {
     const rec = horizontal(p, f.site)
     return (
-      '<div class="pair"><div><small>方位角</small><b>' +
+      '<div class="pair"><div><small>' +
+      T('方位角') +
+      '</small><b>' +
       rec.az.toFixed(2) +
       '°</b><em>' +
-      rec.dir +
-      '</em></div><div><small>高度角</small><b>' +
+      T(rec.dir) +
+      '</em></div><div><small>' +
+      T('高度角') +
+      '</small><b>' +
       formatAlt(rec.alt) +
       '</b></div></div>'
     )
   }
   const markKey = (g) => S.atlas + '|' + g.name
-  const bookLink = (g, caption = '查读词林') =>
-    btn(
+  const bookLink = (g, caption = T('查读词林')) => {
+    const read = btn(
       'groupBook',
       icon('book', 17) + '<span>' + caption + '</span>' + icon('next', 15),
       'linkBook',
       g?.n ?? '',
     )
-  const matchName = (p) => p.hit?.group?.core || '—'
+    return canLink && g
+      ? '<div class="mapLinks">' + read + copyButton('copySky', g, T('复制星图链接')) + '</div>'
+      : read
+  }
+  function copyButton(action, g, label) {
+    return btn(
+      action,
+      icon('link', 17),
+      'copyChart',
+      g.n,
+      'title="' + esc(label) + '" aria-label="' + esc(label) + '"',
+    )
+  }
+  async function share(n, node, view) {
+    const link = X.Routes.link(location.href, f.atlas, f.atlas.groups[n], view)
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      if (node.closest('dialog')) {
+        const note = document.createElement('div')
+        note.className = 'copyNote'
+        note.setAttribute('role', 'status')
+        note.textContent = T('链接已复制')
+        modal.append(note)
+        setTimeout(() => note.remove(), 2100)
+      } else message(T('链接已复制'))
+    } catch {
+      window.prompt(T('复制下方链接'), link)
+    }
+  }
+  const matchName = (p) => (p.hit ? L.group(p.hit.group, 'short') : '—')
   let thumb
   function paintThumb() {
     const group = currentGroup(),
@@ -361,10 +424,10 @@
     const section = f.frame.sectorAt(read(cur.body?.geo || cur.p).ra)
     const chip = btn(
       'sector',
-      section.branch + ' · ' + section.name,
+      L.sector(section),
       'sectorTag',
       section.i,
-      'title="查看辰次与分野"',
+      'title="' + T('查看辰次与分野') + '"',
     )
     return (
       '<div class="titleLine"><h2 class="' +
@@ -431,50 +494,63 @@
     if (S.tab === 'target' && group) {
       const star = cur.star,
         g = group,
-        sub = '<i class="pip" style="color:' + Sky.hue(g, config.light) + '"></i>' + g.region
+        sub = '<i class="pip" style="color:' + Sky.hue(g, config.light) + '"></i>' + L.region(g.region)
       html =
         '<div class="headInfo">' +
         heading(
           cur.title,
           star
-            ? [btn('group', g.name, 'inline', g.n), star.hip ? 'HIP ' + star.hip : '参考星位']
-            : [sub, g.school, g.members.length + ' 星'],
+            ? [
+                btn('group', L.group(g, 'plain'), 'inline', g.n),
+                star.hip ? 'HIP ' + star.hip : T('参考星位'),
+              ]
+            : [sub, T(g.school), Nstars(g)],
           sq(
             'pin',
             'saved',
-            S.marks.has(markKey(g)) ? '取消收藏' : '收藏星官',
+            S.marks.has(markKey(g)) ? T('取消收藏') : T('收藏星官'),
             g.n,
             S.marks.has(markKey(g)),
-          ) + sq('focus', 'target', '在图上定位'),
+          ) + sq('focus', 'target', T('在图上定位')),
         ) +
-        '<canvas id="finder" title="选择成员星或定位星官" aria-label="' +
-        esc(g.name) +
-        '的成员星连线"></canvas>' +
+        '<canvas id="finder" title="' +
+        T('选择成员星或定位星官') +
+        '" aria-label="' +
+        esc(L.en ? 'Stars in ' + L.group(g) : L.han(g.name + '的成员星连线')) +
+        '"></canvas>' +
         targetInfo(cur.p) +
         '</div>' +
-        bookLink(g, star ? '查读「' + g.core + '」' : '查读《词林》')
+        bookLink(g, star ? namedBook(g) : T('查读《词林》'))
       if (star) {
         const rd = read(cur.p)
         html +=
           '<div class="pad">' +
           props([
-            ['星官', btn('group', g.name, 'inline', g.n)],
-            ['赤经', hours(rd.ra)],
-            ['赤纬', degrees(rd.dec)],
-            ['视星等', star.cluster ? '—' : star.mag.toFixed(2)],
+            [T('星官'), btn('group', L.group(g, 'plain'), 'inline', g.n)],
+            [T('赤经'), hours(rd.ra)],
+            [T('赤纬'), degrees(rd.dec)],
+            [T('视星等'), star.cluster ? '—' : star.mag.toFixed(2)],
             [
-              '其他星名',
-              esc(star.names.filter((t) => t !== cur.title && !t.includes('HIP')).join('、') || '—'),
+              T('其他星名'),
+              esc(
+                L.aliases(star)
+                  .filter((t) => t !== cur.title && !t.includes('HIP'))
+                  .join(L.en ? ', ' : '、') || '—',
+              ),
             ],
           ]) +
-          btn('curve', '今日高度曲线', 'wide') +
+          btn('curve', T('今日高度曲线'), 'wide') +
           '</div>'
       } else {
         html +=
-          '<div class="starList"><div class="tableHead"><span>成员星</span><span>HIP</span><span>视星等</span></div>'
+          '<div class="starList"><div class="tableHead"><span>' +
+          T('成员星') +
+          '</span><span>HIP</span><span>' +
+          T('视星等') +
+          '</span></div>'
         for (const id of g.members) {
           const s = f.atlas.stars[id],
-            nm = memberName(s, g)
+            nm = L.star(s, g, true)
           const col = s.ci > 0.8 ? '#ffce9d' : s.ci < 0.09 ? '#accdff' : '#e2ebff'
           html += btn(
             'member',
@@ -491,7 +567,7 @@
               '</span>',
             'mRow',
             id,
-            'title="' + esc(s.names.join(' · ')) + '"',
+            'title="' + esc([L.star(s, g), ...(L.en ? s.names : L.aliases(s))].join(' · ')) + '"',
           )
         }
         html += '</div>'
@@ -502,35 +578,54 @@
       html =
         '<div class="headInfo">' +
         heading(
-          b.name,
-          [b.nick, b.i < 7 ? (b.retro ? '逆行' : '顺行') : '推算点'],
-          sq('focus', 'target', '在图上定位'),
+          T(b.name),
+          [L.nick(b), b.i < 7 ? (b.retro ? T('逆行') : T('顺行')) : T('推算点')],
+          sq('focus', 'target', T('在图上定位')),
         ) +
         '<canvas data-body="' +
         i +
         '" class="sphere"></canvas>' +
         targetInfo(b.p) +
         '</div>'
-      if (b.hit) html += bookLink(b.hit.group, '查读「' + b.hit.group.name + '」')
+      if (b.hit)
+        html += bookLink(
+          b.hit.group,
+          L.en ? 'Explore star lore' : L.han('查读「' + b.hit.group.name + '」'),
+        )
       html +=
         '<div class="pad">' +
         props([
-          ['躔星官', b.hit ? btn('group', b.hit.group.name, 'inline', b.hit.group.n) : '—'],
-          ['角距', b.hit ? b.hit.angle.toFixed(3) + '°' : '—'],
-          ['宿度', formatMansion(b.mansion)],
-          ['黄经', degrees(b.lon)],
-          ['赤经', hours(b.ra)],
-          ['赤纬', degrees(b.dec)],
+          [
+            T('躔星官'),
+            b.hit ? btn('group', L.group(b.hit.group, 'plain'), 'inline', b.hit.group.n) : '—',
+          ],
+          [T('角距'), b.hit ? b.hit.angle.toFixed(3) + '°' : '—'],
+          [T('宿度'), formatMansion(b.mansion)],
+          [T('黄经'), degrees(b.lon)],
+          [T('黄纬'), formatAlt(b.lat)],
+          [T('赤经'), hours(b.ra)],
+          [T('赤纬'), degrees(b.dec)],
           ...(i === 1
-            ? [['月相', btn('moon', f.moon.name + ' ' + (100 * f.moon.light).toFixed(1) + '%', 'inline')]]
+            ? [
+                [
+                  T('月相'),
+                  btn('moon', T(f.moon.name) + ' ' + (100 * f.moon.light).toFixed(1) + '%', 'inline'),
+                ],
+              ]
             : []),
         ]) +
-        btn('curve', '今日高度曲线', 'wide') +
-        btn('table', '七政四余', 'plainwide') +
+        btn('curve', T('今日高度曲线'), 'wide') +
+        btn('table', T('七政四余'), 'plainwide') +
         '</div>'
     } else if (S.tab === 'planets') {
       html =
-        '<div class="plans"><div class="tableHead"><span>星曜</span><span>宿度</span><span>躔星官</span></div>' +
+        '<div class="plans"><div class="tableHead"><span>' +
+        T('星曜') +
+        '</span><span>' +
+        T('宿度') +
+        '</span><span>' +
+        T('躔星官') +
+        '</span></div>' +
         f.planets
           .map((p) =>
             btn(
@@ -538,9 +633,9 @@
               '<span><canvas data-body="' +
                 p.i +
                 '"></canvas>' +
-                p.name +
+                T(p.name) +
                 '</span><span>' +
-                formatMansion(p.mansion) +
+                L.mansionPos(p.mansion, true) +
                 '</span><span>' +
                 matchName(p) +
                 '</span>',
@@ -551,23 +646,25 @@
           )
           .join('') +
         '</div><div class="pad">' +
-        btn('ephemeris', icon('table', 17) + '完整星位表', 'wide') +
+        btn('ephemeris', icon('table', 17) + T('完整星位表'), 'wide') +
         '</div>'
     } else {
       const rows = X.Astro.palaceRows(f, S.origin)
       html =
-        '<div class="pad"><div class="between"><h3>四柱</h3><span class="meta">' +
-        f.calendar.lunar +
+        '<div class="pad"><div class="between"><h3>' +
+        T('四柱') +
+        '</h3><span class="meta">' +
+        L.lunar(f.calendar) +
         '</span></div><div class="four">' +
         f.calendar.pillars
           .map(
             (s, i) =>
               '<div><small>' +
-              '年月日时'[i] +
-              '柱</small><p><span>' +
-              s[0] +
+              L.pillar(i) +
+              '</small><p><span>' +
+              L.sign(s[0]) +
               '</span><span>' +
-              s[1] +
+              L.sign(s[1]) +
               '</span></p></div>',
           )
           .join('') +
@@ -576,7 +673,7 @@
           .map((p, i) =>
             btn(
               'origin',
-              (i ? '身度' : '命度') + ' ' + formatMansion(p.mansion),
+              (i ? T('身度') : T('命度')) + ' ' + L.mansionPos(p.mansion, true),
               '',
               i,
               'aria-pressed="' + (i === S.origin) + '"',
@@ -589,9 +686,9 @@
             btn(
               'house',
               '<span>' +
-                p.name +
+                T(p.name) +
                 '</span><span>' +
-                formatMansion(p.mansion) +
+                L.mansionPos(p.mansion, true) +
                 '</span><span>' +
                 matchName(p) +
                 '</span>',
@@ -612,17 +709,32 @@
     paintThumb()
   }
 
+  function openObservation() {
+    if (!modal.open && S.page !== 'book') return null
+    return $('.observingNote[open]', modal.open ? modal : desk)
+  }
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      if (!e.target.matches?.('.observingNote[open]') || !e.target.isConnected) return
+      if (S.live && S.page !== 'sky') update(Date.now())
+      else X.Reader.updateObservation(e.target, f)
+    },
+    true,
+  )
   function update(ms, reset = false) {
     const local = new Date(ms + S.obs.zone * 3600000),
       year = local.getUTCFullYear()
     if (!Number.isFinite(ms) || year < 1600 || year > 2199) {
       stop()
-      message('可推演 1600 至 2199 年')
+      message(T('可推演 1600 至 2199 年'))
       return
     }
     S.time = ms
     const prev = f
     f = compute(ms, S.obs, S.atlas, S.options)
+    const observation = openObservation()
+    if (observation) X.Reader.updateObservation(observation, f)
     if (!animation && S.mode !== 'globe') {
       cam.ra = mod(cam.ra + short(f.site.lst - prev.site.lst))
       if (S.mode === 'zenith') cam.dec = f.site.lat
@@ -676,7 +788,7 @@
     lens.hidden = S.mode === 'disc'
     setOn(lens, S.mode === 'zenith')
     lens.innerHTML =
-      icon(S.mode === 'zenith' ? 'globe' : 'zenith', 16) + (S.mode === 'zenith' ? '球外' : '仰观')
+      icon(S.mode === 'zenith' ? 'globe' : 'zenith', 16) + (S.mode === 'zenith' ? T('球外') : T('仰观'))
   }
   function mode(which, reset = false) {
     if (which === S.mode && !reset) return
@@ -717,7 +829,9 @@
     const at = view.point(target.p)
     const on = at && at[0] > 16 && at[1] > 16 && at[0] < view.w - 16 && at[1] < view.h - 16
     if (!force && on) return
-    const zoom = force ? clamp(target.g ? 27 / (f.frame.groups[target.g.n].radius + 2) : 3, 1.55, 4.8) : 1
+    const zoom = force
+      ? clamp(target.g ? 27 / (f.frame.groups[target.g.n].radius + 2) : 3, 1.55, 4.8)
+      : 1
     if (S.mode === 'globe' || !at) {
       if (S.mode !== 'globe') {
         S.mode = 'globe'
@@ -768,7 +882,12 @@
       const star = prev?.hip ? atlas.starMap.get(prev.hip) : null
       S.sel = { group: (next || atlas.lookup('北斗')).n }
       if (next && star && next.members.includes(star.i)) S.sel.star = star.i
-      if (!next) message('此表未收「' + old.name + '」，已定位北斗')
+      if (!next)
+        message(
+          L.en
+            ? L.group(old) + ' is missing from this chart. Showing the Northern Dipper.'
+            : L.han('此表未收「' + old.name + '」，已定位北斗'),
+        )
     }
     cancelMotion()
     S.measure = null
@@ -818,12 +937,12 @@
       box.innerHTML =
         '<div class="between"><span>' +
         (m.length === 0
-          ? '选择测角起点'
+          ? T('选择测角起点')
           : m.length === 1
-            ? '选择测角终点'
-            : '角距 ' + gap(...m).toFixed(3) + '°') +
+            ? T('选择测角终点')
+            : T('角距') + ' ' + gap(...m).toFixed(3) + '°') +
         '</span>' +
-        sq('measure', 'close', '结束测角', '', false, 16) +
+        sq('measure', 'close', T('结束测角'), '', false, 16) +
         '</div>'
   }
   function toggleLayer(k) {
@@ -851,36 +970,49 @@
       (config[k] ? 'checked' : '') +
       '></label>'
     box.innerHTML =
-      '<div class="between"><h3>图层</h3>' +
-      btn('resetLayers', '重置', 'inline') +
+      '<div class="between"><h3>' +
+      T('图层') +
+      '</h3>' +
+      btn('resetLayers', T('重置'), 'inline') +
       '</div>' +
       Object.entries({
-        lines: '星官连线',
-        labels: '星官名称',
-        planets: '日月五星',
-        points: '四余',
-        grid: '赤道坐标网',
-        ecliptic: '黄道',
-        eq: '天赤道',
-        horizon: '地平圈',
-        mansions: '二十八宿外环',
-        chen: '十二辰次外环',
-        field: '背景恒星',
-        galaxy: '银河',
-        back: '立体背面星点',
+        lines: T('星官连线'),
+        labels: T('星官名称'),
+        planets: T('日月五星'),
+        points: T('四余'),
+        grid: T('赤道坐标网'),
+        ecliptic: T('黄道'),
+        eq: T('天赤道'),
+        horizon: T('地平圈'),
+        mansions: T('二十八宿外环'),
+        chen: T('十二辰次外环'),
+        field: T('背景恒星'),
+        galaxy: T('银河'),
+        back: T('立体背面星点'),
       })
         .map(([k, t]) => check(k, t))
         .join('') +
-      '<div class="between"><span>标注密度</span>' +
-      select('density', { low: '稀疏', normal: '标准', high: '密集' }, config.density, '标注密度') +
-      '</div><div class="between"><span>突出星区</span>' +
+      '<div class="between"><span>' +
+      T('标注密度') +
+      '</span>' +
+      select(
+        'density',
+        { low: T('稀疏'), normal: T('标准'), high: T('密集') },
+        config.density,
+        T('标注密度'),
+      ) +
+      '</div><div class="between"><span>' +
+      T('突出星区') +
+      '</span>' +
       select(
         'zone',
-        Object.fromEntries([['', '全部'], ...regions.map((n) => [n, n])]),
+        Object.fromEntries([['', T('全部')], ...regions.map((n) => [n, T(n)])]),
         config.zone,
-        '突出星区',
+        T('突出星区'),
       ) +
-      '</div><label class="rangeLabel">背景极限星等 <span id="magnitude">' +
+      '</div><label class="rangeLabel">' +
+      T('背景极限星等') +
+      ' <span id="magnitude">' +
       config.limit +
       '</span><input type="range" min="3" max="7.55" value="' +
       config.limit +
@@ -978,16 +1110,12 @@
         const r = hit.sector
         el.innerHTML =
           '<b>' +
-          r.branch +
-          ' · ' +
-          r.name +
+          L.sector(r) +
           '</b><small>' +
-          r.country +
-          '分 · ' +
-          r.place +
-          '野 · ' +
-          r.zone +
-          '　赤经 ' +
+          L.lands(r) +
+          ' · ' +
+          T(r.zone) +
+          (L.en ? ' · RA ' : '　' + T('赤经') + ' ') +
           degrees(hit.ra) +
           '</small>'
       } else {
@@ -997,10 +1125,11 @@
           '<b>' +
           esc(obs.title) +
           '</b><small>' +
-          hz.dir +
+          T(hz.dir) +
           ' ' +
           hz.az.toFixed(1) +
-          '° · 高度 ' +
+          '° · ' +
+          (L.en ? 'Alt. ' : L.han('高度 ')) +
           formatAlt(hz.alt) +
           '</small>'
       }
@@ -1087,7 +1216,7 @@
     if (S.page === 'sky') inspector()
     else if (S.page === 'atlas') listGroups()
   }
-  function go(page) {
+  function go(page, requestedGroup = null) {
     hidePop()
     close()
     playStop()
@@ -1104,7 +1233,7 @@
       update(S.live ? Date.now() : S.time)
     }
     if (page === 'atlas') catalogPage()
-    if (page === 'book') X.Reader.open(desk, null, f.atlas)
+    if (page === 'book') X.Reader.open(desk, null, f.atlas, { start: requestedGroup })
     if (page === 'compare') comparePage()
     window.scrollTo(0, 0)
   }
@@ -1122,22 +1251,22 @@
 
   function readGroup(g) {
     if (!g) return
-    openDialog(icon('book', 20) + '《词林》', '<div id="excerpt"></div>', 'bookModal')
+    openDialog(icon('book', 20) + T('《词林》'), '<div id="excerpt"></div>', 'bookModal')
     X.Reader.open($('#excerpt'), g, f.atlas)
   }
 
   function findDialog() {
     openDialog(
-      icon('search') + '查找星体与星官',
+      icon('search') + T('查找星体与星官'),
       `<div class="modalBody">
-    <label class="field">${icon('search', 16)}<input id="finderQuery" placeholder="星官、星名、辰次或 HIP 编号" type="search" maxlength="48" autocomplete="off" aria-label="查找星名"></label>
+    <label class="field">${icon('search', 16)}<input id="finderQuery" placeholder="${T('星官、星名、辰次或 HIP 编号')}" type="search" maxlength="48" autocomplete="off" aria-label="${T('查找星名')}"></label>
     <div id="matches"></div></div>`,
       'finderModal',
     )
     const box = $('#matches'),
       input = $('#finderQuery')
     function match() {
-      const q = normal(input.value),
+      const q = L.key(input.value),
         list = []
       const add = (name, info, go, score, color = 'var(--primary)') =>
         list.push({ name, info, go, score, color })
@@ -1154,26 +1283,27 @@
       const fr = f
       for (const p of fr.planets) {
         const score = rank([
-          p.name,
-          p.nick,
+          ...L.bodyKeys(p),
+
           ...(p.i === 1 ? ['月', '月球'] : []),
           ...(p.i === 0 ? ['日'] : []),
         ])
         if (score >= 0)
           add(
-            p.name,
-            p.nick + ' · ' + formatMansion(p.mansion),
+            T(p.name),
+            L.nick(p) + ' · ' + formatMansion(p.mansion),
             () => choose({ body: p.i }),
             score + 3,
             Orbs.base[p.i],
           )
       }
       for (const s of fr.frame.chen) {
-        const score = rank([s.name, s.branch, s.branch + '辰', s.name + '次', s.place, s.country])
+        const score = rank(L.sectorKeys(s))
         if (q && score >= 0)
           add(
-            s.branch + '辰 · ' + s.name + '次',
-            s.country + '分 · ' + s.place + '野',
+            L.en ? L.sector(s) : L.han(s.branch + '辰 · ' + s.name + '次'),
+            L.lands(s),
+
             () => sectorDialog(s),
             score,
           )
@@ -1192,13 +1322,11 @@
         '紫微左垣',
       ]
       for (const g of fr.atlas.groups) {
-        const score = rank(
-          [g.name, g.core, X.Astro.keyFor(g.name), X.Reader.resolve(g), g.region, g.zone].map(normal),
-        )
+        const score = rank(L.groupKeys(g))
         if ((score >= 0 && q) || (!q && (S.marks.has(markKey(g)) || often.includes(g.name)))) {
           add(
-            g.name,
-            g.region + ' · ' + g.members.length + ' 星',
+            L.group(g, 'plain'),
+            L.region(g.region) + ' · ' + Nstars(g),
             () => choose({ group: g.n }),
             q ? score + 1 : S.marks.has(markKey(g)) ? 60 : 10,
             Sky.hue(g, config.light),
@@ -1207,20 +1335,20 @@
       }
       if (q)
         for (const star of fr.atlas.stars) {
-          const score = rank([...star.names, star.hip, star.hip && 'HIP' + star.hip].map(normal))
+          const score = rank(L.starKeys(star))
           if (score < 0 || !star.owners.length) continue
           const g = fr.atlas.groups[star.owners[0]]
           add(
-            memberName(star, g),
-            g.name + (star.hip ? ' · HIP ' + star.hip : ''),
+            L.star(star, g),
+            L.group(g, 'plain') + (star.hip ? ' · HIP ' + star.hip : ''),
             () => choose({ group: g.n, star: star.i }),
-            score,
+            score + (L.key(L.proper(star)) === q ? 6 : 0),
             Sky.hue(g, config.light),
           )
         }
       list.sort((a, b) => b.score - a.score)
       box.innerHTML =
-        `<p class="searchMeta">${q ? list.length + ' 项匹配' + (list.length > 80 ? ' · 展示前 80 项' : '') : '收藏与常用'}</p>` +
+        `<p class="searchMeta">${q ? (L.en ? L.count(list.length, '项', 'match', 'matches') : L.han(list.length + ' 项匹配')) + (list.length > 80 ? (L.en ? ' · first 80 shown' : L.han(' · 展示前 80 项')) : '') : T('收藏与常用')}</p>` +
         list
           .slice(0, 80)
           .map(
@@ -1228,7 +1356,7 @@
               `<button class="findHit" data-match="${i}"><i class="pip" style="color:${item.color}"></i><span>${esc(item.name)}</span><small>${esc(item.info)}</small>${icon('next', 14)}</button>`,
           )
           .join('') +
-        (list.length ? '' : '<div class="noHits">当前星表没有相符的条目</div>')
+        (list.length ? '' : '<div class="noHits">' + T('当前星表没有相符的条目') + '</div>')
       for (const b of all('[data-match]', box)) b.onclick = () => list[+b.dataset.match].go()
       box.scrollTop = 0
     }
@@ -1256,11 +1384,11 @@
     for (const g of f.atlas.groups) counts.set(g.zone, (counts.get(g.zone) || 0) + 1)
     if (!counts.has(filters.region)) filters.region = ''
     desk.innerHTML = `<section class="gallery">
-    <div class="deskHead"><div><h1>星官图录</h1><p class="meta">${f.atlas.groups.length} 组星官　${f.atlas.stars.length} 个星位</p></div>
-    <div class="row wrap filterTools"><label class="field">${icon('search', 17)}<input id="filterName" type="search" placeholder="搜索星官、星名或 HIP" maxlength="50" aria-label="筛选星官" value="${esc(filters.term)}"></label>
-     ${select('atlasSource', vaults, S.atlas, '选择星表')}${select('order', { table: '星表顺序', stars: '星数从多到少', alt: '高度从高到低' }, filters.order, '排列方式')}
-     ${button('favorites', icon('saved', 16, filters.saved) + '收藏', 'ghost')}</div></div>
-    <div id="zoneBar" class="chips">${pills([['', '全部星区'], ...regions.filter((n) => counts.has(n)).map((n) => [n, n + ' ' + counts.get(n)])], filters.region, 'region')}</div>
+    <div class="deskHead"><div><h1>${T('星官图录')}</h1><p class="meta">${L.en ? L.count(f.atlas.groups.length, '组', 'asterism') + ' · ' + L.count(f.atlas.stars.length, '星', 'star position') : L.han(f.atlas.groups.length + ' 组星官　' + f.atlas.stars.length + ' 个星位')}</p></div>
+    <div class="row wrap filterTools"><label class="field">${icon('search', 17)}<input id="filterName" type="search" placeholder="${T('搜索星官、星名或 HIP')}" maxlength="50" aria-label="${T('筛选星官')}" value="${esc(filters.term)}"></label>
+     ${select('atlasSource', vaults, S.atlas, T('选择星表'))}${select('order', { table: T('星表顺序'), stars: T('星数从多到少'), alt: T('高度从高到低') }, filters.order, T('排列方式'))}
+     ${button('favorites', icon('saved', 16, filters.saved) + T('收藏'), 'ghost')}</div></div>
+    <div id="zoneBar" class="chips">${pills([['', T('全部星区')], ...regions.filter((n) => counts.has(n)).map((n) => [n, T(n) + ' ' + counts.get(n)])], filters.region, 'region')}</div>
     <div id="cards"></div></section>`
     $('#atlasSource').onchange = (e) => useAtlas(e.target.value)
     $('#order').onchange = (e) => {
@@ -1287,19 +1415,20 @@
     atlasObserver?.disconnect()
     const grid = $('#cards'),
       pos = reset ? 0 : desk.scrollTop
-    const q = normal(filters.term)
+    const q = L.key(filters.term)
     const groups = f.atlas.groups.filter(
       (g) =>
         (!filters.saved || S.marks.has(markKey(g))) &&
         (!filters.region || filters.region === g.zone) &&
-        (!q || g.terms.some((t) => t.includes(q)) || normal(X.Reader.resolve(g)).includes(q)),
+        L.matchGroup(g, f.atlas, q),
     )
     const altitude = (g) => horizontal(f.frame.groups[g.n].p, f.site).alt
     if (filters.order === 'alt') groups.sort((a, b) => altitude(b) - altitude(a))
     else if (filters.order === 'stars') groups.sort((a, b) => b.members.length - a.members.length)
-    else if (q) groups.sort((a, b) => Number(b.terms.includes(q)) - Number(a.terms.includes(q)))
+    else if (q)
+      groups.sort((a, b) => Number(L.groupKeys(b).includes(q)) - Number(L.groupKeys(a).includes(q)))
     setOn($('#favorites'), filters.saved)
-    $('#favorites').innerHTML = icon('saved', 16, filters.saved) + '收藏'
+    $('#favorites').innerHTML = icon('saved', 16, filters.saved) + T('收藏')
     for (const b of all('[data-region]', desk)) setOn(b, b.dataset.region === filters.region)
     grid.innerHTML =
       groups
@@ -1307,14 +1436,14 @@
           const color = Sky.hue(g, config.light),
             on = S.marks.has(markKey(g))
           return `<article class="entryCard" style="--ink:${color}">
-      <div class="between">${btn('group', esc(g.name), 'cardHeading', g.n)}${sq('pin', 'saved', on ? '取消收藏' : '收藏', g.n, on, 17)}</div>
-      <div class="metadata"><i class="pip"></i>${esc(g.region)} · ${g.members.length} 星 <span>高度 ${formatAlt(altitude(g))}</span></div>
-      ${btn('group', '<canvas data-thumb="' + g.n + '"></canvas>', 'diagram', g.n, 'aria-label="在星图上查看' + esc(g.name) + '"')}
-      <div class="between cardLinks">${btn('groupBook', icon('book', 15) + '查读词林', '', g.n)}${btn('group', icon('target', 15) + '星图定位', '', g.n)}</div>
+      <div class="between">${btn('group', esc(L.group(g, 'plain')), 'cardHeading', g.n)}${sq('pin', 'saved', on ? T('取消收藏') : T('收藏'), g.n, on, 17)}</div>
+      <div class="metadata"><i class="pip"></i>${esc(L.region(g.region))} · ${Nstars(g)} <span>${L.en ? 'Alt.' : L.han('高度')} ${formatAlt(altitude(g))}</span></div>
+      ${btn('group', '<canvas data-thumb="' + g.n + '"></canvas>', 'diagram', g.n, 'aria-label="' + (L.en ? 'Show on map · ' : L.han('在星图上查看')) + esc(L.group(g)) + '"')}
+      <div class="between cardLinks">${btn('groupBook', icon('book', 15) + T('查读词林'), '', g.n)}${btn('group', icon('target', 15) + T('星图定位'), '', g.n)}</div>
       </article>`
         })
         .join('') ||
-      `<div class="noHits">${filters.saved ? '这个范围内还没有收藏的星官' : '没有找到对应的星官'}<br>${button('clearFilters', '清除筛选', 'inline')}</div>`
+      `<div class="noHits">${filters.saved ? T('这个范围内还没有收藏的星官') : T('没有找到对应的星官')}<br>${button('clearFilters', T('清除筛选'), 'inline')}</div>`
     if (!groups.length)
       $('#clearFilters').onclick = () => {
         Object.assign(filters, { saved: false, term: '', region: '' })
@@ -1352,26 +1481,26 @@
       pairSel = c.body ? { body: c.body.i } : { name: c.g.name, hip: c.star?.hip }
     }
     const frameBox = (q, i) => `<section class="chartBox">
-     <div class="comparisonHead"><span>${'甲乙'[i]}</span>${datetime('clock' + i, q.time, '盘' + (i + 1) + '时间')}${select('vault' + i, vaults, q.atlas, '盘' + (i + 1) + '星表')}</div>
-     <canvas class="twin" id="twin${i}" aria-label="${'甲乙'[i]}盘星图"></canvas>
+     <div class="comparisonHead"><span>${i + 1}</span>${datetime('clock' + i, q.time, L.en ? 'Date and time for chart ' + (i + 1) : L.han('盘' + (i + 1) + '时间'))}${select('vault' + i, vaults, q.atlas, L.en ? 'Star chart ' + (i + 1) : L.han('盘' + (i + 1) + '星表'))}</div>
+     <canvas class="twin" id="twin${i}" aria-label="${L.en ? 'Chart ' + (i + 1) : L.han('第 ' + (i + 1) + ' 盘星图')}"></canvas>
      <div class="pairSummary" id="summary${i}"></div>
-     <div class="cardLinks between">${button('current' + i, '同步当前星图', 'inline')}${button('apply' + i, '在星图中打开' + icon('next', 14), 'inline')}</div>
+     <div class="cardLinks between">${button('current' + i, T('同步当前星图'), 'inline')}${button('apply' + i, T('在星图中打开') + icon('next', 14), 'inline')}</div>
      </section>`
     desk.innerHTML = `<section class="compareWrap">
-    <div class="deskHead"><div><h1>双盘对照</h1><p class="meta">${esc(S.obs.name)}　${zoneLabel(S.obs.zone)}　点击星体，两盘联动</p></div>
-     <div class="row wrap twinTools">${button('swap', icon('compare', 17) + '交换', 'ghost')}
-      <label class="toggle"><span>对齐视角</span><input role="switch" id="aligned" type="checkbox" ${aligned ? 'checked' : ''}></label>
+    <div class="deskHead"><div><h1>${T('双盘对照')}</h1><p class="meta">${esc(L.place(S.obs.name))}　${zoneLabel(S.obs.zone)}　${T('点击星体，两盘联动')}</p></div>
+     <div class="row wrap twinTools">${button('swap', icon('compare', 17) + T('交换'), 'ghost')}
+      <label class="toggle"><span>${T('对齐视角')}</span><input role="switch" id="aligned" type="checkbox" ${aligned ? 'checked' : ''}></label>
       <div class="switcher">${pills(
         [
-          ['disc', '平面'],
-          ['globe', '立体'],
+          ['disc', T('平面')],
+          ['globe', T('立体')],
         ],
         twinMode,
         'pose',
         '',
       )}</div></div></div>
     <div class="twinGrid">${pair.map(frameBox).join('')}</div>
-    <section class="compareReport"><div class="between"><h3>七政四余</h3><span class="meta" id="offset"></span></div><div id="differences" class="tableContent"></div></section>
+    <section class="compareReport"><div class="between"><h3>${T('七政四余')}</h3><span class="meta" id="offset"></span></div><div id="differences" class="tableContent"></div></section>
    </section>`
     $('#swap').onclick = () => {
       pair.reverse()
@@ -1460,22 +1589,27 @@
           p = obj.body?.geo || obj.p
         const m = fr.frame.mansionAt(p),
           s = fr.frame.sectorAt(read(p).ra)
-        card = `<div><b>${esc(obj.title)}</b><small>${s.branch} · ${s.name}　${formatMansion(m)}</small></div><div><small>${hz.dir}　${hz.az.toFixed(2)}°</small><span>${formatAlt(hz.alt)}</span></div>`
-      } else card = `<p class="meta">此表未收「${esc(pairSel.name)}」</p>`
+        card = `<div><b>${esc(obj.title)}</b><small>${L.sector(s)}　${formatMansion(m)}</small></div><div><small>${T(hz.dir)}　${hz.az.toFixed(2)}°</small><span>${formatAlt(hz.alt)}</span></div>`
+      } else
+        card = `<p class="meta">${esc(L.en ? L.group(pairSel.name) + ' is missing from this chart.' : L.han('此表未收「' + pairSel.name + '」'))}</p>`
       $('#summary' + i).innerHTML = card
       return { fr, shot, sel, obj, cam }
     })
     const [a, b] = states.map((s) => s.fr)
-    $('#offset').textContent =
-      '相差 ' +
-      (Math.abs(b.ms - a.ms) / DAY).toLocaleString('zh-CN', { maximumFractionDigits: 3 }) +
-      ' 天'
+    $('#offset').textContent = L.en
+      ? L.count(+Math.abs((b.ms - a.ms) / DAY).toFixed(3), '天', 'day') + ' apart'
+      : L.han(
+          '相差 ' +
+            (Math.abs(b.ms - a.ms) / DAY).toLocaleString(L.code, { maximumFractionDigits: 3 }) +
+            ' 天',
+        )
+
     $('#differences').innerHTML =
-      `<table class="records"><thead><tr><th>星曜</th><th>甲 · 宿度</th><th>乙 · 宿度</th><th>甲 · 星官</th><th>乙 · 星官</th><th>黄经差</th><th>高度差</th></tr></thead>
+      `<table class="records"><thead><tr><th>${T('星曜')}</th><th>${T('盘一 · 宿度')}</th><th>${T('盘二 · 宿度')}</th><th>${T('盘一 · 星官')}</th><th>${T('盘二 · 星官')}</th><th>${T('黄经差')}</th><th>${T('高度差')}</th></tr></thead>
      <tbody>${a.planets
        .map((p, i) => {
          const u = b.planets[i]
-         return `<tr data-row="${i}" class="${pairSel.body === i ? 'activeRow' : ''}"><td>${button('inspect' + i, p.name, 'inline')}</td><td>${formatMansion(p.mansion)}</td><td>${formatMansion(u.mansion)}</td><td>${matchName(p)}</td><td>${matchName(u)}</td><td class="place">${formatAlt(short(u.lon - p.lon))}</td><td>${formatAlt(u.alt - p.alt)}</td></tr>`
+         return `<tr data-row="${i}" class="${pairSel.body === i ? 'activeRow' : ''}"><td>${button('inspect' + i, T(p.name), 'inline')}</td><td>${formatMansion(p.mansion)}</td><td>${formatMansion(u.mansion)}</td><td>${p.hit ? L.group(p.hit.group) : '—'}</td><td>${u.hit ? L.group(u.hit.group) : '—'}</td><td class="place">${formatAlt(short(u.lon - p.lon))}</td><td>${formatAlt(u.alt - p.alt)}</td></tr>`
        })
        .join('')}</tbody></table>`
     for (const row of all('[data-row]', desk))
@@ -1500,7 +1634,7 @@
           `<button type="button" class="${cls}" data-${k}="${esc(id)}" aria-pressed="${String(id) === String(active)}">${esc(label)}</button>`,
       )
       .join('')
-  const datetime = (id, ms, name = '观测时间') =>
+  const datetime = (id, ms, name = T('观测时间')) =>
     `<input id="${id}" aria-label="${name}" type="datetime-local" class="control" step="1" min="1600-01-01T00:00:00" max="2199-12-31T23:59:59" value="${dateTime(ms, S.obs.zone)}">`
   function readInput(el) {
     if (!el.value || !el.checkValidity()) {
@@ -1510,10 +1644,10 @@
     }
     return fromLocal(el.value, S.obs.zone)
   }
-  function fields(name, iconName, html, ok = '应用', extra = '', cls = '') {
+  function fields(name, iconName, html, ok = T('应用'), extra = '', cls = '') {
     openDialog(
       icon(iconName) + esc(name),
-      `<div class="modalBody">${html}<div class="error" role="alert"></div><div class="commands">${extra}<div class="flex1"></div>${btn('close', '取消', 'ghost')}${button('accept', ok)}</div></div>`,
+      `<div class="modalBody">${html}<div class="error" role="alert"></div><div class="commands">${extra}<div class="flex1"></div>${btn('close', T('取消'), 'ghost')}${button('accept', ok)}</div></div>`,
       cls,
     )
     modal.onkeydown = (e) => {
@@ -1530,27 +1664,28 @@
     const crossings = fr.frame.limits.filter((m) => mod(m.angle - s.start) < 30)
     const stars = fr.atlas.groups.filter((g) => fr.frame.sectorAt(fr.frame.groups[g.n].ra).i === s.i)
     const body =
-      inside.map((u) => btn('body', u.name + '　' + formatMansion(u.mansion), 'chip', u.i)).join('') ||
-      '<span class="meta">此时没有星曜落在这一次内</span>'
-    const area = stars.map((g) => btn('group', esc(g.name), 'chip', g.n)).join('')
+      inside
+        .map((u) => btn('body', T(u.name) + '　' + formatMansion(u.mansion), 'chip', u.i))
+        .join('') || '<span class="meta">' + T('此时没有星曜落在这一次内') + '</span>'
+    const area = stars.map((g) => btn('group', esc(L.group(g, 'plain')), 'chip', g.n)).join('')
     openDialog(
-      icon('compass') + '十二辰次　' + s.branch + ' · ' + s.name,
+      icon('compass') + T('十二辰次') + ' · ' + L.sector(s),
       `<div class="modalBody">
     <div class="sectorGrid">${pills(
-      fr.frame.chen.map((p) => [p.i, p.branch + ' ' + p.name]),
+      fr.frame.chen.map((p) => [p.i, L.sector(p)]),
       s.i,
       'sector',
     )}</div>
     ${props([
-      ['分野', s.country + '分 · ' + s.place + '野 · ' + s.zone],
-      ['中度赤经', degrees(s.center) + '　' + hours(s.center)],
-      ['赤经范围', degrees(s.start) + ' – ' + degrees(s.end)],
-      ['宿度范围', formatMansion(begin) + ' – ' + formatMansion(end)],
-      ['所跨宿界', crossings.map((t) => t.name + '宿').join(' · ') || '—'],
+      [T('分野'), L.lands(s) + ' · ' + T(s.zone)],
+      [T('中度赤经'), degrees(s.center) + '　' + hours(s.center)],
+      [T('赤经范围'), degrees(s.start) + ' – ' + degrees(s.end)],
+      [T('宿度范围'), formatMansion(begin) + ' – ' + formatMansion(end)],
+      [T('所跨宿界'), crossings.map((t) => L.group(t.name + '宿')).join(' · ') || '—'],
     ])}
-    <h3>七政四余</h3><div class="chips">${body}</div>
-    <h3>星官 <small class="meta">${stars.length} 组</small></h3><div class="chips">${area}</div>
-    <p class="callout">以虚宿起点后六度为子辰中度，沿赤经平分十二次。星官按成员星的中心划分，星曜按地心赤经划分。立体视图的外圈仍以北极为轴标示赤经。</p>
+    <h3>${T('七政四余')}</h3><div class="chips">${body}</div>
+    <h3>${L.en ? 'Asterisms' : T('星官')} <small class="meta">${stars.length}${L.en ? '' : L.han(' 组')}</small></h3><div class="chips">${area}</div>
+    <p class="callout">${T('以虚宿起点后六度为子辰中度，沿赤经平分十二次。星官按成员星的中心划分，星曜按地心赤经划分。立体视图的外圈仍以北极为轴标示赤经。')}</p>
    </div>`,
     )
     for (const item of all('[data-sector]', modal))
@@ -1568,32 +1703,32 @@
   }
   function timeDialog() {
     fields(
-      '观测时刻',
+      T('观测时刻'),
       'calendar',
-      `<label class="cap">${esc(S.obs.name)}　${zoneLabel(S.obs.zone)}${datetime('timeValue', S.time)}</label>
+      `<label class="cap">${esc(L.place(S.obs.name))}　${zoneLabel(S.obs.zone)}${datetime('timeValue', S.time)}</label>
     <div class="chips" style="margin-top:14px">${pills(
       [
-        [-24, '前一天'],
-        [-1, '前一小时'],
-        [1, '后一小时'],
-        [24, '后一天'],
+        [-24, T('前一天')],
+        [-1, T('前一小时')],
+        [1, T('后一小时')],
+        [24, T('后一天')],
       ],
       null,
       'jump',
     )}</div>
     <div id="clockPreview" class="callout"></div>`,
-      '定位时间',
-      button('timeLive', '回到实时', 'inline'),
+      T('定位时间'),
+      button('timeLive', T('回到实时'), 'inline'),
     )
     const input = $('#timeValue')
     const show = () => {
       const ms = fromLocal(input.value, S.obs.zone)
       if (!input.checkValidity() || !Number.isFinite(ms)) {
-        $('#clockPreview').textContent = '请选择 1600 至 2199 年之间的时刻'
+        $('#clockPreview').textContent = T('请选择 1600 至 2199 年之间的时刻')
         return
       }
       const cal = X.Astro.calendric(ms, S.obs.zone)
-      $('#clockPreview').textContent = cal.lunar + '　' + cal.pillars.join('　')
+      $('#clockPreview').textContent = L.lunar(cal) + '　' + cal.pillars.map(L.stemPair).join('　')
     }
     show()
     input.oninput = show
@@ -1625,50 +1760,54 @@
     const num = (id, cap, min, max, value, step = 'any') =>
       `<label class="cap">${cap}<input class="control" required type="number" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`
     fields(
-      '观测地点',
+      T('观测地点'),
       'pin',
       `<div class="cities">${pills(
-        observatories.map((o, i) => [i, o.name]),
+        observatories.map((o, i) => [i, L.place(o.name)]),
         observatories.findIndex((o) => o.name === S.obs.name),
         'place',
         '',
       )}</div>
     <div class="pairInputs">
-    <label class="cap">地点名称<input class="control" id="placeName" value="${esc(S.obs.name)}" maxlength="16" placeholder="自定义"></label>
-    ${num('tz', '时区偏移（小时）', -12, 14, S.obs.zone, 0.25)}
-    ${num('lat', '纬度（北正南负）', -90, 90, S.obs.lat)}
-    ${num('lon', '经度（东正西负）', -180, 180, S.obs.lon)}</div>
-    <p class="callout">按固定的 UTC 偏移显示当地时间，夏令时请手动调节。更换地点会保留同一观测瞬间。</p>`,
-      '更换地点',
+    <label class="cap">${T('地点名称')}<input class="control" id="placeName" value="${esc(L.place(S.obs.name))}" maxlength="16" placeholder="${T('自定义')}"></label>
+    ${num('tz', T('时区偏移（小时）'), -12, 14, S.obs.zone, 0.25)}
+    ${num('lat', T('纬度（北正南负）'), -90, 90, S.obs.lat)}
+    ${num('lon', T('经度（东正西负）'), -180, 180, S.obs.lon)}</div>
+    <p class="callout">${T('按固定的 UTC 偏移显示当地时间，夏令时请手动调节。更换地点会保留同一观测瞬间。')}</p>`,
+      T('更换地点'),
     )
     const places = all('[data-place]', modal)
     for (const n of places)
       n.onclick = () => {
         const o = observatories[+n.dataset.place]
-        $('#placeName').value = o.name
+        $('#placeName').value = L.place(o.name)
         $('#lat').value = o.lat
         $('#lon').value = o.lon
         $('#tz').value = o.zone
         places.forEach((b) => setOn(b, b === n))
       }
-    for (const input of all('input', modal)) input.oninput = () => places.forEach((b) => setOn(b, false))
+    for (const input of all('input', modal))
+      input.oninput = () => places.forEach((b) => setOn(b, false))
     $('#accept').onclick = () => {
       for (const n of all('input', modal)) if (!n.reportValidity()) return
       const o = {
-        name: $('#placeName').value.trim() || '自定义',
+        name:
+          observatories.find((o) => L.place(o.name) === $('#placeName').value.trim())?.name ||
+          $('#placeName').value.trim() ||
+          T('自定义'),
         lat: +$('#lat').value,
         lon: +$('#lon').value,
         zone: +$('#tz').value,
       }
       if (!/^(1[6-9]|2[01])/.test(dateTime(S.time, o.zone))) {
-        $('.error', modal).textContent = '换算后超出时间范围，请先调整观测时刻。'
+        $('.error', modal).textContent = T('换算后超出时间范围，请先调整观测时刻。')
         return
       }
       S.obs = o
       set('observatory', o)
       close()
       update(S.time, true)
-      $('#city').textContent = o.name
+      $('#city').textContent = L.place(o.name)
       if (S.page === 'compare') comparePage()
       else if (S.page === 'atlas') listGroups()
     }
@@ -1686,34 +1825,46 @@
       return '<p>' + esc(block) + '</p>'
     })
     return `<details id="licensePanel">
-      <summary>使用许可 <small>个人非商用</small>${icon('down', 15)}</summary>
-      <article class="licenseBody">${parts.join('')}</article>
+      <summary>${T('使用许可')} <small>${T('个人非商用')}</small>${icon('down', 15)}</summary>
+      <article class="licenseBody">${L.en ? '<p class="licenseNote">Tianming Star Chart is available for personal, noncommercial study and use. Keep the copyright and license notices. Direct copying for redistribution, republishing a reskinned version and commercial use require prior written permission. Third-party materials retain their own terms. The Chinese agreement below sets out the full terms.</p><div lang="zh-Hans">' + parts.join('') + '</div>' : L.han(parts.join(''))}</article>
     </details>`
   }
   function settings() {
     const flag = (name, label) =>
       `<label class="toggle"><span>${label}</span><input type="checkbox" id="${name}" role="switch" ${S.options[name] ? 'checked' : ''}></label>`
     fields(
-      '观测设置',
+      T('观测设置'),
       'tune',
       `
-   <div class="between"><h3>星曜与星官的最大角距</h3><b class="accent" id="angleValue">${S.options.limit}°</b></div>
-   <input id="angleRange" type="range" aria-label="最大角距" min=".5" max="30" step=".5" value="${S.options.limit}">
-   ${flag('starsOnly', '只匹配成员星，忽略连线') + flag('hideMansions', '匹配时排除二十八宿主星官')}
-   <hr class="splitLine"><h3>盘面读法</h3>
-   <p class="desc">方位角从正北起向东递增。高度为几何高度，负值表示天体位于地平线下。盘面星点按观测地绘制，宿度与星官匹配按地心位置计算。</p>
-   <p class="desc">点外圈的辰次可查分野与星官。平面模式以北天极为中心，立体模式拖动可查看背面，仰观模式显示当地地平线以上的星空。</p>
-   <p class="desc">命度按卯时从太阳黄经起算，每个时辰递增三十度。身度取月亮黄经。十二宫等分，四余为推算位置，四柱按所选时区换日。</p>
-   <h3>快捷键</h3><p class="desc"><kbd>/</kbd> 搜索　<kbd>R</kbd> 还原　<kbd>L</kbd> 图层　<kbd>M</kbd> 测角<br><kbd>F</kbd> 全屏　<kbd>空格</kbd> 播放　<kbd>Esc</kbd> 返回</p>
+   <div class="between"><h3>${T('星曜与星官的最大角距')}</h3><b class="accent" id="angleValue">${S.options.limit}°</b></div>
+   <input id="angleRange" type="range" aria-label="${T('最大角距')}" min=".5" max="30" step=".5" value="${S.options.limit}">
+   ${flag('starsOnly', T('只匹配成员星，忽略连线')) + flag('hideMansions', T('匹配时排除二十八宿主星官'))}
+   <hr class="splitLine"><h3>${T('盘面读法')}</h3>
+   <p class="desc">${T('方位角从正北起向东递增。高度为几何高度，负值表示天体位于地平线下。盘面星点按观测地绘制，宿度与星官匹配按地心位置计算。')}</p>
+   <p class="desc">${T('点外圈的辰次可查分野与星官。平面模式以北天极为中心，立体模式拖动可查看背面，仰观模式显示当地地平线以上的星空。')}</p>
+   <p class="desc">${T('命度按卯时从太阳黄经起算，每个时辰递增三十度。身度取月亮黄经。十二宫等分，四柱按所选时区换日。计都取月球真升交点，罗睺取对点。月孛取平远月点，黄经与黄纬随平均白道位置变化。紫炁按匀速推算。')}</p>
+   <h3>${T('快捷键')}</h3><p class="desc">${[
+     ['/', T('搜索')],
+     ['R', T('还原')],
+     ['L', T('图层')],
+     ['M', T('测角')],
+     ['F', T('全屏')],
+     [T('空格'), T('播放')],
+     ['Esc', T('返回')],
+   ]
+     .map(([k, label]) => '<kbd>' + k + '</kbd> ' + label)
+     .join('　')}</p>
    ${licensePanel()}`,
-      '保存设置',
-      button('ruleReset', '恢复默认', 'inline'),
+      T('保存设置'),
+      button('ruleReset', T('恢复默认'), 'inline'),
     )
     const legal = $('#licensePanel')
     legal.ontoggle = () => {
-      if (legal.open)
+      if (!modal.open || !legal.open || !modal.contains(legal)) return
+      const header = $('.modalHead', modal)
+      if (header)
         modal.scrollTop +=
-          legal.getBoundingClientRect().top - $('.modalHead', modal).getBoundingClientRect().bottom - 12
+          legal.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 12
     }
     const range = $('#angleRange')
     range.oninput = () => ($('#angleValue').textContent = range.value + '°')
@@ -1742,31 +1893,31 @@
       monthStart,
       monthEnd
     fields(
-      '月相推演',
+      T('月相推演'),
       'moon',
       `
-    <div class="phaseHero"><canvas id="fullMoon" aria-label="当前月面"></canvas><div>
+    <div class="phaseHero"><canvas id="fullMoon" aria-label="${T('当前月面')}"></canvas><div>
     <h3 id="moonName"></h3><strong id="illumination"></strong><span id="orbDate"></span></div></div>
     <div id="moonInfo"></div>
     <div class="between">
-     ${button('lastMonth', icon('prior', 17) + '上一朔望月', 'inline')}
-     ${button('nextMonth', '下一朔望月' + icon('next', 17), 'inline')}</div>
-    <input type="range" min="0" max="10000" value="0" step="1" id="daySlider" aria-label="月相时刻">
+     ${button('lastMonth', icon('prior', 17) + T('上一朔望月'), 'inline')}
+     ${button('nextMonth', T('下一朔望月') + icon('next', 17), 'inline')}</div>
+    <input type="range" min="0" max="10000" value="0" step="1" id="daySlider" aria-label="${T('月相时刻')}">
     <div id="lunarPhases"></div>`,
-      '应用到星图',
-      button('resetMoon', '回到盘面', 'inline'),
+      T('应用到星图'),
+      button('resetMoon', T('回到盘面'), 'inline'),
     )
     const slide = $('#daySlider')
     const show = () => {
       const site = X.Astro.makeSite(ms, obs),
         moon = X.Astro.phase(site.t)
-      $('#moonName').textContent = moon.name
-      $('#illumination').textContent = '照明 ' + (moon.light * 100).toFixed(2) + '%'
-      $('#orbDate').textContent = readable(ms, obs.zone).slice(0, 16)
+      $('#moonName').textContent = T(moon.name)
+      $('#illumination').textContent = T('照明') + ' ' + (moon.light * 100).toFixed(2) + '%'
+      $('#orbDate').textContent = localDateTime(ms, obs.zone, false)
       $('#moonInfo').innerHTML = props([
-        ['月龄', ((ms - monthStart) / DAY).toFixed(2) + ' 天'],
-        ['地月距离', Math.round(moon.distance).toLocaleString('zh-CN') + ' km'],
-        ['日月黄经差', degrees(moon.angle)],
+        [T('月龄'), ((ms - monthStart) / DAY).toFixed(2) + (L.en ? ' days' : ' 天')],
+        [T('地月距离'), Math.round(moon.distance).toLocaleString(L.code) + ' km'],
+        [T('日月黄经差'), degrees(moon.angle)],
       ])
       slide.value = Math.round(((ms - monthStart) / (monthEnd - monthStart)) * 10000)
       slide.setAttribute('aria-valuetext', readable(ms))
@@ -1790,14 +1941,14 @@
       $('#lunarPhases').innerHTML = times
         .map(
           ({ date }, i) =>
-            `<button data-lunar="${date.getTime()}"><canvas></canvas><span>${['朔', '上弦', '望', '下弦', '朔'][i]}</span><small>${dateTime(+date, obs.zone).slice(5, 10).replace('-', '/')}</small></button>`,
+            `<button data-lunar="${date.getTime()}"><canvas></canvas><span>${[T('朔'), T('上弦'), T('望'), T('下弦'), T('朔')][i]}</span><small>${L.calendarDate(dateTime(+date, obs.zone), false)}</small></button>`,
         )
         .join('')
       for (const item of all('[data-lunar]', modal)) {
         const t = Number(item.dataset.lunar),
           site = X.Astro.makeSite(t, obs)
         Orbs.badge($('canvas', item), 1, { site, moon: X.Astro.phase(site.t) })
-        item.title = readable(t, obs.zone)
+        item.title = localDateTime(t, obs.zone)
         item.onclick = () => {
           ms = t
           show()
@@ -1848,27 +1999,30 @@
         if (observe(t).alt < 0 === a.alt < 0) lo = t
         else hi = t
       }
-      crossings.push([a.alt < 0 ? '升起' : '落下', readable(Math.round(hi / 1000) * 1000).slice(11)])
+      crossings.push([
+        a.alt < 0 ? T('升起') : T('落下'),
+        readable(Math.round(hi / 1000) * 1000).slice(11),
+      ])
     }
     const high = path.reduce((q, z) => (z.alt > q.alt ? z : q))
     let t = fr.ms
     fields(
-      obj.title + ' · 高度曲线',
+      obj.title + ' · ' + T('高度曲线'),
       'compass',
       `
-     <div class="between"><span class="meta">${esc(obs.name)} · ${fr.calendar.date}</span><span class="meta">${zoneLabel(obs.zone)}</span></div>
-     <div id="heightReadout"></div><canvas id="graph" aria-label="一日高度曲线"></canvas>
-     <input aria-label="查看当日高度" id="atMinute" type="range" min="0" max="1439" step="1" value="${Math.floor((t - start) / 60000)}">
-     ${props([...crossings, ...(!crossings.length ? [['可见区间', high.alt > 0 ? '全天在地平线上方' : '全天在地平线下方']] : []), ['最高采样点', readable(high.ms).slice(11, 16) + ' · ' + formatAlt(high.alt)]])}
-     <p class="desc">拖动曲线或滑块查看时刻。高度角按当地几何地平线计算。</p>`,
-      '应用到星图',
+     <div class="between"><span class="meta">${esc(L.place(obs.name))} · ${L.calendarDate(fr.calendar.date)}</span><span class="meta">${zoneLabel(obs.zone)}</span></div>
+     <div id="heightReadout"></div><canvas id="graph" aria-label="${T('一日高度曲线')}"></canvas>
+     <input aria-label="${T('查看当日高度')}" id="atMinute" type="range" min="0" max="1439" step="1" value="${Math.floor((t - start) / 60000)}">
+     ${props([...crossings, ...(!crossings.length ? [[T('可见区间'), high.alt > 0 ? T('全天在地平线上方') : T('全天在地平线下方')]] : []), [T('最高采样点'), readable(high.ms).slice(11, 16) + ' · ' + formatAlt(high.alt)]])}
+     <p class="desc">${T('拖动曲线或滑块查看时刻。高度角按当地几何地平线计算。')}</p>`,
+      T('应用到星图'),
     )
     const canvas = $('#graph'),
       slide = $('#atMinute')
     function drawGraph() {
       const q = observe(t)
       $('#heightReadout').innerHTML =
-        `<strong>${readable(t).slice(11)}</strong><span>${q.dir}　${q.az.toFixed(2)}°</span><b>${formatAlt(q.alt)}</b>`
+        `<strong>${readable(t).slice(11)}</strong><span>${T(q.dir)}　${q.az.toFixed(2)}°</span><b>${formatAlt(q.alt)}</b>`
       const g = canvas.getContext('2d'),
         w = canvas.clientWidth,
         h = canvas.clientHeight,
@@ -1945,22 +2099,22 @@
   function ephemeris() {
     const fr = f
     openDialog(
-      icon('table') + '七政四余星位',
+      icon('table') + T('七政四余星位'),
       `<div class="modalBody">
-    <div class="between wrap"><span class="desc">${esc(fr.site.name)} · ${readable(fr.ms)} · ${zoneLabel(fr.site.zone)}</span>${button('savePositions', icon('download', 16) + '星位表', 'ghost')}</div>
+    <div class="between wrap"><span class="desc">${esc(L.place(fr.site.name))} · ${localDateTime(fr.ms)} · ${zoneLabel(fr.site.zone)}</span>${button('savePositions', icon('download', 16) + T('星位表'), 'ghost')}</div>
      <div class="tableContent"><table class="records"><thead>
-     <tr>${['星曜', '辰次', '宿度', '躔星官', '角距', '黄经', '赤经', '赤纬', '方位角', '高度角'].map((k) => '<th>' + k + '</th>').join('')}</tr></thead>
+     <tr>${[T('星曜'), T('辰次'), T('宿度'), T('躔星官'), T('角距'), T('黄经'), T('黄纬'), T('赤经'), T('赤纬'), T('方位角'), T('高度角')].map((k) => '<th>' + k + '</th>').join('')}</tr></thead>
      <tbody>${fr.planets
        .map((p) => {
          const t = fr.frame.sectorAt(read(p.geo).ra)
-         return `<tr><td>${btn('body', '<canvas data-eph="' + p.i + '"></canvas>' + p.name, '', p.i)}${p.retro ? ' <small class="accent">逆</small>' : ''}</td><td>${t.branch} · ${t.name}</td>
-       <td>${formatMansion(p.mansion)}</td><td>${p.hit ? btn('group', esc(p.hit.group.name), 'inline', p.hit.i) : '—'}</td>
-       <td>${p.hit ? p.hit.angle.toFixed(3) + '°' : '—'}</td><td>${degrees(p.lon)}</td><td>${hours(p.ra)}</td><td>${degrees(p.dec)}</td>
+         return `<tr><td>${btn('body', '<canvas data-eph="' + p.i + '"></canvas>' + T(p.name), '', p.i)}${p.retro ? ' <small class="accent">' + T('逆') + '</small>' : ''}</td><td>${L.sector(t)}</td>
+       <td>${formatMansion(p.mansion)}</td><td>${p.hit ? btn('group', esc(L.group(p.hit.group)), 'inline', p.hit.i) : '—'}</td>
+       <td>${p.hit ? p.hit.angle.toFixed(3) + '°' : '—'}</td><td>${degrees(p.lon)}</td><td>${formatAlt(p.lat)}</td><td>${hours(p.ra)}</td><td>${degrees(p.dec)}</td>
        <td>${p.az.toFixed(2)}°</td><td class="${p.alt >= 0 ? 'place' : ''}">${formatAlt(p.alt)}</td></tr>`
        })
        .join(
          '',
-       )}</tbody></table></div><p class="desc" style="margin-top:13px">赤经、赤纬和地平坐标为观测地所见位置。辰次、宿度、黄经和星官按地心位置计算。</p>
+       )}</tbody></table></div><p class="desc" style="margin-top:13px">${T('赤经、赤纬和地平坐标为观测地所见位置。辰次、宿度、黄经、黄纬和星官角距按地心位置计算。')}</p>
     </div>`,
       'fullTable',
     )
@@ -1981,25 +2135,25 @@
   function saveCsv(fr) {
     const rows = [
       [
-        '当地时间',
-        'UTC偏移(h)',
-        '纬度(°)',
-        '经度(°)',
-        '星表',
-        '星曜',
-        '状态',
-        '辰',
-        '次',
-        '宿',
-        '入宿度(°)',
-        '星官',
-        '角距(°)',
-        '地心黄经(°)',
-        '地心黄纬(°)',
-        '站心赤经(°)',
-        '站心赤纬(°)',
-        '方位角(°)',
-        '高度角(°)',
+        T('当地时间'),
+        T('UTC偏移(h)'),
+        T('纬度(°)'),
+        T('经度(°)'),
+        T('星表'),
+        T('星曜'),
+        T('状态'),
+        T('辰'),
+        T('次'),
+        T('宿'),
+        T('入宿度(°)'),
+        T('星官'),
+        T('角距(°)'),
+        T('地心黄经(°)'),
+        T('地心黄纬(°)'),
+        T('站心赤经(°)'),
+        T('站心赤纬(°)'),
+        T('方位角(°)'),
+        T('高度角(°)'),
       ],
     ]
     for (const p of fr.planets) {
@@ -2010,13 +2164,13 @@
         fr.site.lat,
         fr.site.lon,
         vaults[fr.atlas.id],
-        p.name,
-        p.i >= 7 ? '推算点' : p.retro ? '逆行' : '顺行',
-        t.branch,
-        t.name,
-        p.mansion.name,
+        T(p.name),
+        p.i >= 7 ? T('推算点') : p.retro ? T('逆行') : T('顺行'),
+        L.sign(t.branch),
+        L.sectorName(t),
+        L.mansion(p.mansion.name),
         p.mansion.offset.toFixed(6),
-        p.hit?.group.name || '',
+        p.hit ? L.group(p.hit.group) : '',
         p.hit?.angle.toFixed(6) || '',
         ...[p.lon, p.lat, p.ra, p.dec, p.az, p.alt].map((v) => v.toFixed(6)),
       ])
@@ -2026,7 +2180,7 @@
       .join('\r\n')
     saveFile(
       new Blob(['\ufeff', str], { type: 'text/csv;charset=utf-8' }),
-      '天命星盘-星位表-' + suffix(fr) + '.csv',
+      T('天命星盘-星位表-') + suffix(fr) + '.csv',
     )
   }
   function exportDialog() {
@@ -2036,16 +2190,16 @@
     const dual = S.page === 'compare' && pairViews.length === 2
     const items = dual ? pairViews : [{ fr, cam: view, sel }]
     const title = dual
-      ? '双盘对照'
-      : vaults[S.atlas] + ' · ' + { disc: '平面', globe: '立体', zenith: '仰观' }[S.mode]
+      ? T('双盘对照')
+      : vaults[S.atlas] + ' · ' + { disc: T('平面'), globe: T('立体'), zenith: T('仰观') }[S.mode]
     openDialog(
-      icon('download') + '导出星图',
+      icon('download') + T('导出星图'),
       `<div class="modalBody">
-      <div class="between"><span>${title}</span>${select('exportScale', { 1: '标准', 2: '高清', 3: '超清' }, 2, '图片清晰度')}</div>
-      <canvas id="imagePreview" aria-label="导出预览"></canvas>
-      <label class="toggle"><span>附上观测地点与时间</span><input type="checkbox" role="switch" id="stamp" checked></label>
-      <label class="toggle"><span>显示选中星体</span><input type="checkbox" role="switch" id="emphasis" checked></label>
-      <div class="commands">${button('csv', '星位表 CSV', 'ghost')}${button('makeImage', icon('download', 16) + '保存 PNG', 'solid')}</div><div class="error" role="alert"></div></div>`,
+      <div class="between"><span>${title}</span>${select('exportScale', { 1: T('标准'), 2: T('高清'), 3: T('超清') }, 2, T('图片清晰度'))}</div>
+      <canvas id="imagePreview" aria-label="${T('导出预览')}"></canvas>
+      <label class="toggle"><span>${T('附上观测地点与时间')}</span><input type="checkbox" role="switch" id="stamp" checked></label>
+      <label class="toggle"><span>${T('显示选中星体')}</span><input type="checkbox" role="switch" id="emphasis" checked></label>
+      <div class="commands">${button('csv', T('星位表 CSV'), 'ghost')}${button('makeImage', icon('download', 16) + T('保存 PNG'), 'solid')}</div><div class="error" role="alert"></div></div>`,
     )
     function paint(ratio, canvas) {
       const span = dual ? 780 : 900,
@@ -2081,11 +2235,15 @@
           g.fillStyle = config.light ? '#223758' : '#f9dfbf'
           g.textAlign = 'center'
           g.font = '600 23px "Songti SC",serif'
-          g.fillText('天命星盘　·　' + vaults[u.atlas.id], center, span + 25)
+          g.fillText(T('天命星盘') + '　·　' + vaults[u.atlas.id], center, span + 25)
           g.font = '16px system-ui,sans-serif'
           g.fillStyle = config.light ? '#566884' : '#c1cbdf'
           g.fillText(
-            u.site.name + '　' + readable(u.ms, u.site.zone) + '　' + zoneLabel(u.site.zone),
+            L.place(u.site.name) +
+              '　' +
+              localDateTime(u.ms, u.site.zone) +
+              '　' +
+              zoneLabel(u.site.zone),
             center,
             span + 56,
           )
@@ -2110,26 +2268,26 @@
         image.toBlob((blob) => {
           if (number !== generation || !image.isConnected) return
           if (!blob) {
-            error.textContent = '图像生成失败，请改用较低清晰度'
+            error.textContent = T('图像生成失败，请改用较低清晰度')
             return
           }
           ready = blob
           save.disabled = false
         }, 'image/png')
       } catch {
-        error.textContent = '图像生成失败，请改用较低清晰度'
+        error.textContent = T('图像生成失败，请改用较低清晰度')
       }
     }
     $('#stamp').onchange = $('#emphasis').onchange = $('#exportScale').onchange = preview
     $('#csv').onclick = () => saveCsv(items[0].fr)
     if (dual) {
-      $('#csv').textContent = '甲 CSV'
-      $('#csv').insertAdjacentHTML('afterend', button('csvB', '乙 CSV', 'ghost'))
+      $('#csv').textContent = T('盘一 CSV')
+      $('#csv').insertAdjacentHTML('afterend', button('csvB', T('盘二 CSV'), 'ghost'))
       $('#csvB').onclick = () => saveCsv(items[1].fr)
     }
     save.onclick = () => {
       if (!ready) return
-      saveFile(ready, '天命星盘-' + (dual ? '双盘-' : '') + suffix(items[0].fr) + '.png')
+      saveFile(ready, T('天命星盘-') + (dual ? T('双盘-') : '') + suffix(items[0].fr) + '.png')
       close()
     }
     preview()
@@ -2167,7 +2325,7 @@
     house: (i) => {
       const a = X.Astro.palaceRows(f, S.origin)[+i]
       if (a.hit) choose({ group: a.hit.i })
-      else message('没有角距范围内的星官')
+      else message(T('没有角距范围内的星官'))
     },
     origin: (v) => {
       S.origin = +v
@@ -2221,6 +2379,8 @@
     config: () => settings(),
     find: () => findDialog(),
     groupBook: (n) => readGroup(f.atlas.groups[n]),
+    copySky: (n, node) => share(n, node, 'sky'),
+    copyLore: (n, node) => share(n, node, 'lore'),
     moon: () => moonDialog(),
     curve: () => curve(),
     export: () => exportDialog(),
@@ -2290,7 +2450,8 @@
   modal.addEventListener('click', (e) => {
     if (e.target === modal) {
       const b = modal.getBoundingClientRect()
-      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close()
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+        close()
     }
   })
   const resize = () => {
@@ -2311,7 +2472,8 @@
   }).observe(panel)
   window.addEventListener('resize', resize)
   const liveRefresh = () => {
-    if (!document.hidden && S.live && S.page === 'sky' && !animation && !drag) update(Date.now())
+    if (!document.hidden && S.live && (S.page === 'sky' || openObservation()) && !animation && !drag)
+      update(Date.now())
   }
   // Follow wall-clock boundaries even after pausing, resuming or changing the system time.
   let tickTimer
@@ -2332,12 +2494,29 @@
   })
   queueTick()
   $('#source').value = S.atlas
+  L.bind(() => {
+    setVaultNames()
+    hidePop()
+    $('#tip').hidden = true
+    switchTheme()
+    legend()
+    showModes()
+    measureUI()
+    rail()
+    inspector()
+    if (S.page === 'sky') draw()
+    if (S.page === 'compare') comparePage()
+    if (S.page === 'atlas') catalogPage()
+    if (S.page === 'book') X.Reader.refresh?.(desk)
+  })
   switchTheme()
   legend()
   showModes()
   inspector()
   rail()
   draw()
+  if (start.view === 'lore') go('book', requested)
+  else if (requested) choose({ group: requested.n })
   Orbs.ready.then(() => {
     schedule()
     paintThumb()

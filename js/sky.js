@@ -1,7 +1,9 @@
 /*! 天命星盘 · 个人非商用许可 1.0 · 未经书面授权禁止直接照搬、换皮发布和商用。详见 LICENSE。 */
 /* Polar, hemisphere and zenith views share a continuously varying projection. */
 ;((X, A) => {
-  const { D, mod, short, unit, clamp, dot, read, rotate, cross, sphere, memberName } = X.Astro
+  const { D, mod, short, unit, clamp, dot, read, rotate, cross, sphere } = X.Astro
+  const L = X.Locale
+  const starLabel = (star, g) => L.star(star, g, true)
   const TAU = Math.PI * 2
   const colors = {
     紫微垣: '#c2a2ff',
@@ -28,8 +30,19 @@
   const hue = (g, light = false) =>
     (light ? lightColors : colors)[g.zone] || (light ? '#415f75' : '#b6cced')
   const mountain = 158
-  const BODY_FONT = "'PingFang SC','Microsoft YaHei',system-ui,sans-serif"
-  const TERM_FONT = "'Songti SC','STSong','Noto Serif CJK SC',serif"
+  function bodyFont() {
+    if (L.en) return 'system-ui, -apple-system, Segoe UI, sans-serif'
+    return L.trad
+      ? "'PingFang TC','Microsoft JhengHei',sans-serif"
+      : "'PingFang SC','Microsoft YaHei',system-ui,sans-serif"
+  }
+  function termFont() {
+    if (L.en) return 'Georgia, Cambria, serif'
+    return L.trad
+      ? "'Songti TC','Noto Serif CJK TC',serif"
+      : "'Songti SC','STSong','Noto Serif CJK SC',serif"
+  }
+
   const circle = (g, x, y, r) => {
     g.beginPath()
     g.arc(x, y, Math.max(0, r), 0, TAU)
@@ -259,7 +272,7 @@
   function sprinkle(g, p, f, light, quick, limit) {
     const polar = p.c.ball === 0 && p.c.dec === 90 && p.c.zen === 0
     const res = Math.round(clamp(p.r * 3.3, 900, 2250))
-    const key = [res, light, f.atlas.id, limit, f.calendar.date.slice(0, 4)].join('/')
+    const key = [res, light, f.atlas.id, limit, f.calendar.date].join('/')
     if (polar && cache.stardustKey === key) {
       g.save()
       g.translate(p.x, p.y)
@@ -284,7 +297,7 @@
     ctx.save()
     for (const s of f.atlas.others) {
       if (s.mag > limit || (quick && !polar && s.mag > 5.1)) break
-      const pt = project.point(rotate(f.frame.rot, s.p))
+      const pt = project.point(f.frame.apparent(s.p))
       if (!pt || !pt[3]) continue
       const d = clamp(1.98 - s.mag * 0.213, 0.35, 2.3) * r
       const tone = fieldColor(s.ci, light)
@@ -359,9 +372,35 @@
       g.stroke()
       line(g, polarAt(p, from, outer - band * 0.96), polarAt(p, from, outer), tick + '96', 0.85)
       const sign = Math.cos(center * D) > 0 ? -1 : 1
+      if (L.en) {
+        const w = mid * D * 30,
+          radius = Math.max(5, sz * 0.65)
+        const size = clamp(Math.min(sz * 0.77, w / 9), 8, 16)
+        g.save()
+        g.translate(...polarAt(p, center, mid))
+        g.rotate((center + (sign === 1 ? 180 : 0)) * D)
+        const anchor = -w * 0.29
+        const badge = L.sign(part.branch)
+        g.font = '600 ' + clamp(size * 0.82, 7, 13) + 'px ' + bodyFont()
+        const rw = Math.max(radius, g.measureText(badge).width * 0.55 + 3)
+        g.beginPath()
+        g.roundRect(anchor - rw, -radius, 2 * rw, 2 * radius, radius)
+        g.fillStyle = hi + '24'
+        g.fill()
+        g.strokeStyle = hi + '86'
+        g.lineWidth = 0.75
+        g.stroke()
+        g.fillStyle = hi
+        g.fillText(badge, anchor, 0.5, rw * 1.75)
+        g.fillStyle = ink
+        g.font = '600 ' + size + 'px ' + termFont()
+        g.fillText(L.sectorName(part), w * 0.115, 0.5, Math.max(w * 0.44, w * 0.71 - 2 * rw))
+        g.restore()
+        continue
+      }
       const sep = (sz * 1.24) / mid / D
       const pos = [-1.35, 0.17, 1.25]
-      for (const [j, ch] of [...(part.branch + part.name)].entries()) {
+      for (const [j, ch] of [...L.han(part.branch + part.name)].entries()) {
         const angle = center + sign * sep * pos[j]
         const pt = polarAt(p, angle, mid)
         g.save()
@@ -375,10 +414,10 @@
           g.lineWidth = 0.75
           g.stroke()
           g.fillStyle = hi
-          g.font = '600 ' + sz * 0.92 + 'px ' + BODY_FONT
+          g.font = '600 ' + sz * 0.92 + 'px ' + bodyFont()
         } else {
           g.fillStyle = ink
-          g.font = '600 ' + sz + 'px ' + TERM_FONT
+          g.font = '600 ' + sz + 'px ' + termFont()
         }
         g.fillText(ch, 0, 0.45)
         g.restore()
@@ -449,13 +488,13 @@
       g.save()
       g.globalAlpha = c.zen
       g.fillStyle = light ? '#253d5b' : '#e4edff'
-      g.font = '600 14px ' + BODY_FONT
+      g.font = '600 14px ' + bodyFont()
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       for (let i = 0; i < 8; i++) {
         const angle = 180 + i * 45 + c.roll,
           where = polarAt(p, angle, r + 14)
-        g.fillText(['北', '东北', '东', '东南', '南', '西南', '西', '西北'][i], ...where)
+        g.fillText(L.t(['北', '东北', '东', '东南', '南', '西南', '西', '西北'][i]), ...where)
       }
       g.restore()
     }
@@ -481,7 +520,7 @@
     }
     g.textAlign = 'center'
     g.textBaseline = 'middle'
-    g.font = '600 ' + font + 'px ' + TERM_FONT
+    g.font = '600 ' + font + 'px ' + termFont()
     for (const m of lim) {
       const zone = X.Astro.zodiac[Math.floor(m.index / 7)]
       const col = (light ? lightColors : colors)[zone]
@@ -499,7 +538,23 @@
       if (compact && m.width < 2) middle += 0.3
       const [tx, ty] = polarAt(p, phi + middle, r + offset * 0.59)
       g.fillStyle = col
-      g.fillText(m.name, tx, ty)
+      if (L.en) {
+        const arc = (r + offset * 0.59) * D * m.width
+        const label = L.word(m.name + '宿')[2].split(' ')[0]
+        const size = clamp(font * 0.77, 8, 13)
+        const angle = phi + middle
+        g.save()
+        g.translate(tx, ty)
+        g.rotate((angle + (Math.cos(angle * D) > 0 ? 0 : 180)) * D)
+        g.font = '600 ' + size + 'px ' + bodyFont()
+        g.fillText(
+          label,
+          0,
+          0,
+          Math.max(Math.min(arc - 3, size * 4.3), Math.min(size * 1.6, 7 + arc * 0.56)),
+        )
+        g.restore()
+      } else g.fillText(L.han(m.name), tx, ty)
       const linked = f.atlas.lookup(m.name + '宿')
       if (linked)
         hits.push({
@@ -507,7 +562,7 @@
           y: ty,
           r: Math.max(9, font * 0.77),
           sel: { group: linked.n },
-          title: m.name + '宿',
+          title: L.group(m.name + '宿'),
         })
     }
     for (let i = 0; i < 4; i++) {
@@ -571,7 +626,7 @@
       return true
     }
   }
-  function text(g, label, x, y, size, color, light, bold = false, family = BODY_FONT) {
+  function text(g, label, x, y, size, color, light, bold = false, family = bodyFont()) {
     g.font = (bold ? '600 ' : '400 ') + size + 'px ' + family
     g.textAlign = 'center'
     g.textBaseline = 'middle'
@@ -649,7 +704,8 @@
       g.drawImage(mw, -r, -r, r * 2, r * 2)
       g.restore()
     }
-    if (layers.field) sprinkle(g, p, f, light, quick, clamp(layers.limit + (c.zoom - 1) * 0.45, 1, 7.55))
+    if (layers.field)
+      sprinkle(g, p, f, light, quick, clamp(layers.limit + (c.zoom - 1) * 0.45, 1, 7.55))
     if (layers.grid) {
       for (let i = 0; i < gridLines.length; i++)
         path(g, p, gridLines[i], faint, i === 5 ? 1 : 0.7, [], light ? 0.23 : 0.18)
@@ -675,7 +731,7 @@
         for (let i = 0; i < 4; i++) {
           const u = p.point(row[i * 45])
           if (u && u[3] > 0.8 && Math.hypot(u[0] - x, u[1] - y) < r - 14) {
-            text(g, '北东南西'[i], u[0], u[1], 13, light ? '#09705e' : '#7fead5', light, true)
+            text(g, L.t('北东南西'[i]), u[0], u[1], 13, light ? '#09705e' : '#7fead5', light, true)
             space(u[0], u[1], 14, 17, true)
           }
         }
@@ -750,7 +806,7 @@
           y: sy,
           r: size + 3.5,
           sel: { group: s.owners[0], star: s.i },
-          title: memberName(s, f.atlas.groups[s.owners[0]]),
+          title: starLabel(s, f.atlas.groups[s.owners[0]]),
         })
     }
     g.globalAlpha = 1
@@ -773,7 +829,7 @@
         y: sy,
         r: 7.3,
         sel: { group: picked.n, star: s.i },
-        title: memberName(s, picked),
+        title: starLabel(s, picked),
       })
     }
     const planets = []
@@ -782,7 +838,8 @@
       if (!chosen && !(u.i < 7 ? layers.planets : layers.points)) continue
       const v = p.point(u.p)
       if (!v || v[3] < 0.04) continue
-      const rad = [8.5, 8, 4.75, 5.7, 5, 7.1, 6.6, 4.5, 4.5, 4.75, 4.7][u.i] * scale * (chosen ? 1.26 : 1)
+      const rad =
+        [8.5, 8, 4.75, 5.7, 5, 7.1, 6.6, 4.5, 4.5, 4.75, 4.7][u.i] * scale * (chosen ? 1.26 : 1)
       const size = rad * (u.i === 6 ? 1.9 : 1)
       planets.push({ u, v, size, rad, chosen })
       space(v[0], v[1], size * 2 + 4, rad * 2 + 4, true)
@@ -800,8 +857,11 @@
     const scaleLabel = compact ? 0.88 : clamp(scale, 0.97, 1.45)
     function nameAt(title, where, col, size, dx, kind, priority = 0, shiftY = 0) {
       if (!where || where[3] < 0.1) return
+      if (L.en)
+        g.font =
+          (priority >= 1 ? '600 ' : '400 ') + size + 'px ' + (priority >= 1 ? termFont() : bodyFont())
       const [a, b] = where,
-        gw = size * [...title].length + 2,
+        gw = (L.en ? Math.ceil(g.measureText(title).width) : size * [...title].length) + 2,
         gh = size * 1.15
       const off = gw / 2 + dx + 3,
         vy = dx + gh * 0.55 + 3
@@ -829,12 +889,24 @@
       }
       if (!target && priority >= 3) {
         const dir = a < x ? 1 : -1
-        target = [clamp(a + off * dir, gw / 2 + 1, w - gw / 2 - 1), clamp(b + shiftY, gh / 2, h - gh / 2)]
+        target = [
+          clamp(a + off * dir, gw / 2 + 1, w - gw / 2 - 1),
+          clamp(b + shiftY, gh / 2, h - gh / 2),
+        ]
         space(...target, gw, gh, true)
       }
       if (!target) return
       g.globalAlpha = where[3]
-      text(g, title, ...target, size, col, light, priority >= 1, priority >= 1 ? TERM_FONT : BODY_FONT)
+      text(
+        g,
+        title,
+        ...target,
+        size,
+        col,
+        light,
+        priority >= 1,
+        priority >= 1 ? termFont() : bodyFont(),
+      )
       g.globalAlpha = 1
       if (!quick)
         hits.push({ x: target[0], y: target[1], r: 3, hw: gw * 0.5, hh: gh * 0.5, sel: kind, title })
@@ -843,7 +915,8 @@
       let t = center[picked.n]
       if (!t || t[3] < 0.5) t = [marks[0].sx, marks[0].sy, 1, 1]
       const tar = sel.star != null ? projected[sel.star] : t
-      const caption = sel.star != null ? memberName(f.atlas.stars[sel.star], picked) : picked.core
+      const caption =
+        sel.star != null ? starLabel(f.atlas.stars[sel.star], picked) : L.group(picked, 'short')
       nameAt(
         caption,
         tar,
@@ -866,7 +939,7 @@
       g.restore()
       if (layers.labels || chosen)
         nameAt(
-          u.name,
+          L.t(u.name),
           v,
           chosen ? (light ? '#00779b' : '#b9f0ff') : light ? '#884612' : X.Orbs.base[u.i],
           Math.round((chosen ? 15 : 13) * scaleLabel),
@@ -874,14 +947,21 @@
           { body: u.i },
           chosen ? 4 : 2,
         )
-      hits.push({ x: a, y: b, r: Math.max(8, size + 4), title: u.name, sel: { body: u.i }, planet: true })
+      hits.push({
+        x: a,
+        y: b,
+        r: Math.max(8, size + 4),
+        title: L.t(u.name),
+        sel: { body: u.i },
+        planet: true,
+      })
     }
     if (layers.labels) {
       if (!quick && r > 438 && picked) {
         for (const { s, sx, sy, chosen } of marks)
           if (!chosen)
             nameAt(
-              memberName(s, picked),
+              starLabel(s, picked),
               [sx, sy, 1, 1],
               orange,
               12,
@@ -913,8 +993,10 @@
         const key = group.mansion || group.core.endsWith('垣') || group.core.endsWith('蕃')
         const where = center[group.n]
         if (!where || where[3] < 0.22 || Math.hypot(where[0] - x, where[1] - y) > r * 0.994) continue
-        let label = group.core
-        if (f.atlas.id === 'song' && group.name.startsWith('三台(')) label = group.name.slice(3, -1)
+        let label = L.group(group, 'short')
+        if (!L.en && f.atlas.id === 'song' && group.name.startsWith('三台('))
+          label = L.han(group.name.slice(3, -1))
+
         const size = Math.round((key ? 13.5 : 11.7) * scaleLabel)
         const col = key || group.members.length >= 6 || light ? hue(group, light) : '#a6b7d5'
         nameAt(
@@ -955,7 +1037,8 @@
         }
     }
     g.restore()
-    const reference = f.planets[sel.body]?.geo || f.frame.points[sel.star] || f.frame.groups[sel.group]?.p
+    const reference =
+      f.planets[sel.body]?.geo || f.frame.points[sel.star] || f.frame.groups[sel.group]?.p
     if (reference) p.targetRA = read(reference).ra
     dial(g, p, f, light, layers, hits)
     g.globalAlpha = 1
@@ -1063,10 +1146,11 @@
       dotAt(g, x, y, r, col)
       dotAt(g, x, y, r * 0.65, light ? '#ffefd4' : '#fffae8')
       if (labels && group.members.length <= 10 && group.members.length > 1) {
-        const name = memberName(star, group)
-        if (name.length > 6) continue
+        const name = starLabel(star, group)
+        if (name.length > (L.en ? 15 : 6)) continue
+        if (L.en) g.font = '400 11.5px ' + bodyFont()
         const sign = y >= h / 2 ? 1 : -1,
-          ww = name.length * 11.6
+          ww = L.en ? g.measureText(name).width + 3 : name.length * 11.6
         for (const [dx, dy] of [
           [0, sign * 15],
           [0, -sign * 15],

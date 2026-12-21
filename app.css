@@ -17,7 +17,8 @@
   --aqua: #64d6c6;
   --serif: 'Songti SC', STSong, 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
   --sans:
-    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
   --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --head: 68px;
   --foot: 78px;
@@ -2484,7 +2485,8 @@ mark {
   border-radius: 14px;
   border: 1px solid var(--line);
   background:
-    linear-gradient(160deg, color-mix(in srgb, var(--ink) 4%, transparent), transparent), var(--paper);
+    linear-gradient(160deg, color-mix(in srgb, var(--ink) 4%, transparent), transparent),
+    var(--paper);
   overflow: hidden;
   padding: 12px 16px 0;
   transition: border-color 0.2s;
@@ -3057,5 +3059,2158 @@ mark {
       top: 48px;
       left: 0;
     }
+  }
+}
+
+/* 词林的目录、摘读和卷内定位 */
+.folio {
+  --script: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun, serif;
+}
+.folio .readLayout,
+.folio .readBody {
+  min-height: 0;
+}
+.folio .readBody {
+  overflow-anchor: none;
+}
+.folio .readNav {
+  gap: 16px;
+}
+.folio .navText {
+  display: flex;
+  align-items: center;
+}
+.folio .reading {
+  --edge: clamp(27px, 4.4vw, 68px);
+  max-width: 942px;
+  padding: 36px var(--edge) 76px;
+}
+.folio.embedded .reading {
+  padding: 24px 30px 48px;
+}
+.folio .readerTools {
+  padding: 17px 16px 10px;
+}
+.folio .readAside {
+  min-width: 0;
+}
+.folio .readList {
+  padding: 0 13px 42px;
+}
+.folio .readRow {
+  padding: 9px 13px;
+  gap: 10px;
+  line-height: 1.55;
+}
+.folio .readRow span {
+  overflow-wrap: anywhere;
+}
+.folio .readRow small {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.folio .readRow[aria-pressed='true'] small {
+  color: var(--primary);
+}
+.folio .shelfRegion {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 12px 9px;
+  color: var(--dim);
+  background: var(--paper);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+.shelfRegion::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+.folio .readTitle {
+  margin: 0 0 18px;
+  padding: 0 0 20px;
+  gap: 15px;
+}
+.folio .readTitle h2 {
+  font: 600 clamp(25px, 2.1vw, 33px) / 1.35 var(--script);
+  letter-spacing: 0.08em;
+}
+.folio .folioMeta {
+  font: 400 13px/1.5 var(--sans);
+  color: var(--dim);
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+.folio .readTitle.withStars {
+  display: grid;
+  grid-template-columns: minmax(125px, 1fr) minmax(70px, 168px) auto;
+  gap: 18px;
+  align-items: center;
+}
+.folioStars {
+  width: 100%;
+  height: 74px;
+  color: var(--hot);
+}
+.folio .toSky {
+  padding: 7px 12px;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  gap: 7px;
+}
+.folio .toSky:hover {
+  background: var(--tint);
+  border-color: var(--primary);
+}
+.folio .alsoRead,
+.folio .folioNote {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0 0 12px;
+}
+.folio .relationTabs {
+  margin: 6px 0 15px;
+}
+.folio .readerChip {
+  background: transparent;
+  border-color: var(--border);
+}
+.folio .readerChip[aria-pressed='true'],
+.folio .readerChip:hover {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--primary) 36%, transparent);
+}
+.folioQuote {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--primary) 8%, transparent),
+    transparent
+  );
+  padding: 17px 20px 13px;
+  border-left: 2px solid var(--primary);
+  margin: 24px 0 10px;
+}
+.folioQuote p {
+  font: 500 calc(var(--bookSize) + 2px) / 1.95 var(--script);
+  letter-spacing: 0.045em;
+}
+.folioQuote > div {
+  margin-top: 6px;
+}
+.folioQuote > div,
+.entryTop,
+.folioSort,
+.folioRoute {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--dim);
+  font: 400 13px/1.6 var(--sans);
+}
+.folioSort {
+  margin: 10px 0 18px;
+  flex-wrap: wrap;
+}
+.folioRoute {
+  margin: 0 0 12px;
+  flex-wrap: wrap;
+}
+.folioRoute span {
+  margin-left: auto;
+}
+.folioRoute:not(:has(button)) {
+  display: none;
+}
+.folioEntry {
+  padding: 17px 0 21px;
+}
+.folioEntry + .folioEntry {
+  border-top: 1px solid var(--line);
+}
+.entryTop {
+  margin: 0 0 7px;
+}
+.entryTop > div {
+  display: flex;
+  align-items: center;
+  gap: 7px 12px;
+  flex-wrap: wrap;
+}
+.entryTag {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--aqua);
+}
+.entryAlias {
+  color: var(--sub);
+}
+.folio .readLink {
+  flex-shrink: 0;
+}
+.folioLine {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.folioLine.verse + .folioLine.verse {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.folioLine p,
+.folio .snippet p {
+  font: 400 var(--bookSize) / 1.95 var(--script);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.folioLine.verse p {
+  letter-spacing: 0.065em;
+  text-align: left;
+}
+.folioLine.text + .folioLine.text {
+  margin-top: 0.52em;
+}
+.folioLine.credit p {
+  font-size: calc(var(--bookSize) - 2px);
+  color: var(--sub);
+}
+.folioLine.lead p {
+  font: 500 calc(var(--bookSize) - 3px) / 2 var(--sans);
+  color: var(--aqua);
+  letter-spacing: 0.14em;
+}
+.folioLine.judgment {
+  margin-top: 0.8em;
+}
+.folioLine.judgment p {
+  color: var(--sub);
+}
+.folioLine.topic p,
+.folioLine.degree p,
+.folioLine.head p {
+  font-weight: 600;
+  color: var(--hot);
+}
+.folioLine.end {
+  margin: 1em 0 1.4em;
+}
+.folioLine.end p {
+  font-size: calc(var(--bookSize) - 2px);
+  color: var(--dim);
+}
+.folio .fullBook .lineText {
+  gap: 18px;
+  margin: 0;
+  padding: 3px 0;
+}
+.folio .fullBook .lineText.text + .text {
+  margin-top: 0.44em;
+}
+.folio .fullBook :is(.lineText.topic, .lineText.degree, .lineText.head) {
+  margin-top: 1.1em;
+}
+.folio .fullBook .lineText.head p {
+  font-size: calc(var(--bookSize) + 2px);
+}
+.folio .fullBook .lineText.marked {
+  outline: 4px solid var(--tint);
+}
+.folio .pnumber {
+  flex: none;
+  width: 48px;
+  text-align: right;
+  justify-content: flex-end;
+  font: 400 11px/1 var(--mono);
+  color: var(--dim);
+  height: calc(1.95 * var(--bookSize));
+}
+.folio .pnumber:hover {
+  color: var(--primary);
+}
+.folio .readPages .selectWrap {
+  min-height: 30px;
+  max-width: 105px;
+}
+.folio .readPages .selectWrap select {
+  font: 400 13px var(--mono);
+  height: 31px;
+}
+.folio .readPages {
+  gap: 11px;
+}
+.folio .readPages .readLink {
+  gap: 2px;
+}
+.folio .degreeNav {
+  margin: 10px 0 19px;
+  gap: 7px;
+}
+.folio .degreeNav .readerChip {
+  min-width: 49px;
+}
+.folio .degreeLink {
+  margin-top: 4px;
+}
+.folio .emptyText {
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--sub);
+  padding: 24px 0 14px;
+}
+.readList .emptyText {
+  text-align: center;
+}
+.folio .moreEntries {
+  margin: 15px auto;
+  display: flex;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.folio .moreText summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--primary);
+  font-size: 13px;
+  line-height: 2.4;
+  margin-top: 5px;
+  width: max-content;
+}
+.folio .moreText summary::-webkit-details-marker {
+  display: none;
+}
+.folio .moreText summary::after {
+  content: ' ＋';
+  font-size: 12px;
+}
+.folio .moreText[open] summary {
+  font-size: 0;
+}
+.folio .moreText[open] summary::after {
+  content: '收起 －';
+  font-size: 13px;
+}
+.sliceText:has(.moreText[open]) .condensed {
+  display: none;
+}
+.folio .snippet:hover p {
+  color: var(--hot);
+}
+.folio .snippet > span {
+  font: 400 13px/1.5 var(--sans);
+}
+.folio .snippet p {
+  text-align: left;
+  white-space: normal;
+}
+@media (max-width: 850px) {
+  .folio .reading,
+  .folio.embedded .reading {
+    padding: 19px 18px 50px;
+  }
+  .folio .readerTools {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .folio .shortSelect {
+    flex: 0 1 36%;
+  }
+  .folio .readList {
+    padding-bottom: 10px;
+  }
+  .folio .readAside.filtering .readList {
+    height: min(33dvh, 238px);
+  }
+  .folio .readRow {
+    padding: 11px 9px;
+  }
+  .folio .readTitle.withStars {
+    grid-template-columns: minmax(128px, 1fr) minmax(85px, 127px) auto;
+    gap: 10px;
+  }
+  .folio .readTitle {
+    margin-bottom: 13px;
+    padding-bottom: 14px;
+    gap: 10px;
+  }
+  .folio .folioStars {
+    height: 60px;
+  }
+  .folio .folioMeta {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .folio .entryTop,
+  .folioQuote > div {
+    font-size: 12px;
+  }
+  .folio .readLink,
+  .folio .entryTag {
+    font-size: 13px;
+  }
+  .folio .typeControls {
+    gap: 7px;
+  }
+  .folio .folioQuote {
+    padding: 12px 15px 8px;
+    margin: 18px 0 5px;
+  }
+  .folio .readNav {
+    gap: 12px;
+  }
+  .folio .navItem {
+    font-size: 14px;
+  }
+  .folio .fullBook .lineText {
+    gap: 9px;
+  }
+  .folio .pnumber {
+    font-size: 10px;
+    width: 37px;
+  }
+  .folio .folioLine p {
+    letter-spacing: 0.025em;
+    line-height: 1.92;
+  }
+  .folio .readPages {
+    gap: 8px;
+  }
+}
+@media (max-width: 560px) {
+  .folio .readTitle.withStars {
+    grid-template-columns: minmax(128px, 1fr) minmax(78px, 110px);
+    gap: 3px 8px;
+  }
+  .folio .folioStars {
+    grid-column: 2;
+    grid-row: 1/3;
+    height: 70px;
+  }
+  .folio .toSky {
+    padding: 3px 0;
+    justify-self: start;
+    border: none;
+  }
+  .folio .readTitle h2 {
+    font-size: 24px;
+  }
+  .folio .navText {
+    gap: 15px;
+  }
+  .folio .readerChip {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+  .folio .folioEntry {
+    padding: 13px 0 16px;
+  }
+  .folio .folioSort {
+    margin-bottom: 12px;
+  }
+  .folio .entryTop > div {
+    gap: 2px 7px;
+  }
+  .folio .readerTools input {
+    font-size: 16px;
+  }
+  .folio .readerTools input::placeholder {
+    font-size: 13px;
+  }
+}
+@media (max-width: 370px) {
+  .folio .readNav {
+    gap: 7px;
+    padding-inline: 8px;
+  }
+  .folio .navText {
+    gap: 10px;
+  }
+  .folio .navItem,
+  .folio .typeControls .readLink {
+    font-size: 13px;
+  }
+  .folio .reading,
+  .folio.embedded .reading {
+    padding-inline: 13px;
+  }
+  .folio .readPages {
+    gap: 7px;
+  }
+}
+
+.folio .folioRoute:has(.returnRead) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 5px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--line);
+}
+.folioQuote p {
+  text-wrap: balance;
+}
+.folio .shelfItems:empty {
+  display: none;
+}
+.folio .shelfRegion {
+  scroll-margin-block-start: 0;
+}
+@media (max-width: 560px) {
+  .folio .folioQuote p {
+    font-size: calc(var(--bookSize) + 1px);
+    letter-spacing: 0.026em;
+  }
+  .folio .readerChip {
+    padding: 7px 8px;
+  }
+  .folio .relationTabs {
+    gap: 6px;
+  }
+  .folio .entryTag {
+    line-height: 1.25;
+  }
+}
+
+.plateLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 4px;
+}
+.plateLink h3 {
+  font: 550 var(--bookSize) / 1.7 var(--script);
+  color: var(--hot);
+}
+.plateLink p {
+  font-size: 14px !important;
+  color: var(--sub);
+  line-height: 1.9 !important;
+  margin-top: 5px;
+}
+.plateLink.marked {
+  background: var(--tint);
+}
+.folioEntry .plateLink {
+  padding: 0;
+  border: 0;
+}
+.otherGroup {
+  margin-top: 22px !important;
+}
+.folio .reading:has(.palaceGrid) {
+  padding-top: 20px;
+}
+.palaceGrid {
+  margin: 18px auto 0;
+  display: grid;
+  grid-template: repeat(4, minmax(108px, auto)) / repeat(4, minmax(0, 1fr));
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--line));
+  border-radius: 6px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, var(--tint) 0%, transparent 56%), var(--paper);
+  container-type: inline-size;
+}
+.palaceCell {
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 12px 10px;
+  color: var(--sub);
+  font: 400 clamp(13px, 1.1vw, 16px) / 1.5 var(--script);
+  border: 0.5px solid var(--line);
+  white-space: normal;
+  gap: 2px 9px;
+}
+.palaceCell small {
+  display: none;
+}
+.palaceCell span {
+  white-space: nowrap;
+}
+.palaceCell[aria-pressed='true'],
+.palaceCell.found {
+  color: var(--hot);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.palaceCell:hover {
+  background: var(--raised);
+}
+.palaceCore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  grid-column: 2/4;
+  grid-row: 2/4;
+  border: 1px solid var(--border);
+  text-align: center;
+  gap: 14px;
+  padding: 18px;
+}
+.plateSeal {
+  display: grid;
+  place-content: center;
+  width: 68px;
+  aspect-ratio: 1;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  font: 500 23px/1.1 var(--serif);
+  letter-spacing: 0.09em;
+  text-indent: 0.09em;
+  color: var(--hot);
+  outline: 1px solid var(--border);
+  outline-offset: 4px;
+  margin: 5px auto 8px;
+}
+.cellNames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 14px;
+  justify-content: center;
+  font: 500 var(--bookSize) / 1.85 var(--serif);
+}
+.plateStar {
+  color: var(--aqua);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.belowGrid {
+  display: none;
+}
+@container (max-width:670px) {
+  .palaceCell {
+    font-size: 14px;
+    gap: 1px 7px;
+    padding: 10px 6px;
+  }
+  .palaceCore {
+    padding: 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 660px) {
+  .palaceGrid {
+    grid-template-rows: repeat(4, minmax(66px, 1fr));
+  }
+  .palaceCell {
+    flex-direction: column;
+    gap: 0;
+    padding: 7px 2px;
+  }
+  .palaceCell span:nth-child(n + 3),
+  .palaceCore .cellReadout {
+    display: none;
+  }
+  .palaceCell small {
+    display: block;
+    font: 400 11px/1.5 var(--sans);
+    color: var(--dim);
+  }
+  .belowGrid {
+    display: block;
+    text-align: center;
+    padding: 19px 6px 8px;
+  }
+  .cellNames {
+    line-height: 2.05;
+    gap: 4px 14px;
+  }
+  .folio .navText {
+    gap: 13px;
+  }
+  .folio .navItem {
+    font-size: 14px;
+  }
+  .folio .readNav {
+    gap: 10px;
+  }
+}
+@media (max-width: 395px) {
+  .folio .navText {
+    gap: 10px;
+  }
+  .folio .navItem {
+    font-size: 13px;
+  }
+  .folio .typeControls {
+    gap: 6px;
+  }
+  .folio .readNav {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 355px) {
+  .folio .navText {
+    gap: 8px;
+  }
+  .folio .readNav {
+    padding-inline: 7px;
+    gap: 6px;
+  }
+  .folio .typeControls .readLink {
+    gap: 1px;
+    font-size: 12px;
+  }
+}
+
+/* Language selector and text fitting */
+.languageControl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 6px;
+  gap: 5px;
+  height: 36px;
+  min-width: 44px;
+  border-radius: 7px;
+  font: 600 12.5px/1 var(--sans);
+  color: var(--sub);
+  cursor: pointer;
+}
+.languageControl select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.languageControl:hover,
+.languageControl:focus-within {
+  color: var(--primary);
+  background: var(--raised);
+}
+.languageControl:focus-within {
+  outline: 1px solid var(--primary);
+}
+:root:lang(zh-Hant) {
+  --sans:
+    -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'PingFang TC', 'Microsoft JhengHei',
+    sans-serif;
+  --serif: 'Songti TC', 'Noto Serif CJK TC', 'PMingLiU', serif;
+  --script: 'Songti TC', 'Noto Serif CJK TC', 'PMingLiU', serif;
+}
+:root:lang(en) {
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --serif: Georgia, 'Times New Roman', serif;
+  --script: 'Songti SC', 'Noto Serif CJK SC', serif;
+  --panel: clamp(306px, 24vw, 386px);
+}
+:lang(en) .mast {
+  gap: clamp(14px, 2.3vw, 40px);
+}
+:lang(en) .brand {
+  font: 500 23px/1.15 var(--serif);
+  letter-spacing: -0.025em;
+  gap: 10px;
+}
+:lang(en) .sections {
+  gap: clamp(15px, 1.6vw, 34px);
+}
+:lang(en) .sections button {
+  font-size: 14px;
+  letter-spacing: 0;
+  gap: 6px;
+}
+:lang(en) .quickSearch {
+  width: clamp(164px, 13vw, 218px);
+}
+:lang(en) .under {
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+:lang(en) .under > span + span:before {
+  margin-right: 5px;
+}
+:lang(en) .titleLine h2,
+:lang(en) .titleLine h2.long {
+  font: 500 25px/1.13 var(--serif);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:lang(en) .titleLine .row {
+  flex: none;
+}
+:lang(en) .sectorTag {
+  white-space: nowrap;
+}
+:lang(en) .tabs button {
+  font-size: 13px;
+  letter-spacing: 0;
+  padding-inline: 1px;
+}
+:lang(en) .starList .mRow,
+:lang(en) .starList .tableHead {
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.85fr) minmax(0, 0.7fr);
+  font-size: 13px;
+}
+:lang(en) .starList .tableHead span:last-child {
+  font-size: 0;
+}
+:lang(en) .starList .tableHead span:last-child::after {
+  content: 'Mag.';
+  font-size: 12px;
+}
+:lang(en) .starList .sName {
+  min-width: 0;
+}
+:lang(en) .sName span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:lang(en) .planRow,
+:lang(en) .houseRow,
+:lang(en) .plans .tableHead {
+  font-size: 12px;
+  grid-template-columns: 1.03fr 1.1fr 1.2fr;
+  padding-inline: 6px;
+  white-space: normal;
+  line-height: 1.27;
+  min-height: 40px;
+  height: auto;
+}
+:lang(en) .planRow,
+:lang(en) .houseRow {
+  padding-block: 8px;
+}
+:lang(en) .plans .tableHead span:last-child {
+  font-size: 0;
+}
+:lang(en) .plans .tableHead span:last-child:after {
+  content: 'Nearest';
+  font-size: 12px;
+}
+:lang(en) .planRow span:nth-child(2),
+:lang(en) .houseRow span:nth-child(2) {
+  font-size: 11.6px;
+}
+:lang(en) .planRow canvas {
+  width: 19px;
+  height: 19px;
+}
+:lang(en) .bases button {
+  padding: 7px 3px;
+  white-space: normal;
+  font-size: 11.5px;
+}
+:lang(en) .four p {
+  font: 500 20px/1.25 var(--serif);
+}
+:lang(en) .four small {
+  font: 500 12px var(--sans);
+  letter-spacing: 0;
+}
+:lang(en) .pair small {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+:lang(en) .pairs,
+:lang(en) .props {
+  font-size: 13px;
+}
+:lang(en) .modalHead h2,
+:lang(en) .deskHead h1,
+:lang(en) .entryCard .cardHeading {
+  letter-spacing: 0;
+  white-space: normal;
+  line-height: 1.2;
+}
+:lang(en) .deskHead h1 {
+  font-weight: 500;
+}
+:lang(en) .entryCard .cardHeading {
+  font: 600 18px/1.18 var(--serif);
+  text-align: left;
+}
+:lang(en) .entryCard .metadata {
+  font-size: 12px;
+  letter-spacing: 0;
+  flex-wrap: wrap;
+}
+:lang(en) .cardLinks button {
+  font-size: 12px;
+  gap: 5px;
+}
+:lang(en) .field input {
+  font-size: 14px;
+}
+:lang(en) .chip,
+:lang(en) .inline,
+:lang(en) .ghost,
+:lang(en) .solid,
+:lang(en) .wide,
+:lang(en) .layers {
+  letter-spacing: 0;
+}
+:lang(en) .desc,
+:lang(en) .callout,
+:lang(en) .licenseNote {
+  line-height: 1.65;
+}
+:lang(en) .toggle span {
+  white-space: normal;
+  line-height: 1.42;
+}
+:lang(en) .toggle input {
+  flex-shrink: 0;
+}
+:lang(en) #pop {
+  max-width: calc(100% - 19px);
+  font-size: 13px;
+}
+:lang(en) .records th {
+  font-size: 12px;
+}
+:lang(en) .cities {
+  grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+}
+:lang(en) .cities button {
+  font-size: 12.5px;
+  padding-inline: 2px;
+}
+:lang(en) .cities {
+  max-height: 31dvh;
+  overflow-y: auto;
+}
+:lang(en) .commands {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:lang(en) .sectorGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:lang(en) .sectorGrid button {
+  font-size: 12px;
+  padding-inline: 2px;
+}
+:lang(en) #lunation {
+  min-width: 120px;
+}
+:lang(en) #phase {
+  font-size: 12px;
+}
+:lang(en) #when {
+  font-size: 14px;
+  gap: 8px;
+}
+:lang(en) .transport select {
+  font-size: 13px;
+}
+:lang(en) .twinTools {
+  flex-wrap: wrap;
+}
+:lang(en) .pairSummary {
+  flex-wrap: wrap;
+}
+@media (max-width: 1310px) {
+  :lang(en) .quickSearch {
+    width: 33px;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: var(--sub);
+    margin: 0;
+  }
+  :lang(en) .quickSearch span,
+  :lang(en) .quickSearch kbd {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1120px) {
+  .mast {
+    gap: 15px;
+  }
+  .actions {
+    gap: 2px;
+  }
+  .sections {
+    gap: 12px;
+  }
+  .sections button svg,
+  .rule {
+    display: none;
+  }
+  :lang(en) .brand span {
+    display: none;
+  }
+  :lang(en) .brand:after {
+    content: 'Tianming';
+  }
+  :lang(en) .mast {
+    gap: 16px;
+    padding-inline: 12px;
+  }
+  :lang(en) .sections {
+    gap: 16px;
+  }
+  :lang(en) .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  :lang(en) .brand {
+    font-size: 21px;
+  }
+  :lang(en) .location span {
+    max-width: 4rem;
+  }
+}
+@media (max-width: 920px) {
+  .location svg:first-child,
+  .languageControl svg,
+  .rule {
+    display: none;
+  }
+  .languageControl {
+    min-width: 33px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 850px) {
+  :lang(en) .mast {
+    gap: 0;
+  }
+  :lang(en) .sections {
+    gap: 2px;
+  }
+  :lang(en) .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  :lang(en) .location {
+    max-width: 76px;
+  }
+  :lang(en) .location span {
+    max-width: 4.25em;
+  }
+  :lang(en) .sections button {
+    font-size: 13px;
+  }
+  :lang(en) #lunation {
+    min-width: 0;
+  }
+  :lang(en) .actions {
+    gap: 0;
+  }
+}
+@media (max-width: 550px) {
+  :lang(en) .brand span {
+    display: none;
+  }
+  :lang(en) .brand:after {
+    content: 'Tianming';
+  }
+  :lang(en) .sections button svg {
+    display: none;
+  }
+  .mast {
+    padding-inline: 12px;
+  }
+  .actions .sq,
+  .quickSearch,
+  :lang(en) .quickSearch {
+    width: 31px;
+  }
+  .location {
+    padding-inline: 4px;
+  }
+  :lang(en) #lunation {
+    padding: 0;
+  }
+  :lang(en) #lunation svg,
+  :lang(en) #when svg:first-child {
+    display: none;
+  }
+  :lang(en) #when {
+    gap: 5px;
+    font-size: 13px;
+  }
+  :lang(en) #phase {
+    font-size: 11px;
+  }
+  :lang(en) .tableSwitch select {
+    font-size: 12px;
+  }
+  :lang(en) .viewGroup {
+    gap: 5px;
+  }
+  :lang(en) .smallControl {
+    font-size: 12px;
+    gap: 2px;
+    padding-inline: 5px;
+  }
+  :lang(en) .smallControl svg {
+    display: none;
+  }
+  :lang(en) .modalBody .cap {
+    font-size: 12px;
+  }
+  :lang(en) .commands button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  :lang(en) .commands {
+    gap: 7px;
+  }
+}
+@media (max-width: 405px) {
+  .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 26px;
+    height: 26px;
+  }
+  .sections button svg {
+    display: none;
+  }
+  .languageControl {
+    min-width: 29px;
+    font-size: 12px;
+  }
+  .location svg:last-child {
+    display: none;
+  }
+  :lang(en) .location span {
+    max-width: 3.2em;
+  }
+  :lang(en) .brand {
+    font-size: 19px;
+  }
+  :lang(en) .sectorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .mast {
+    padding-inline: 8px;
+  }
+  .actions .sq,
+  .quickSearch,
+  :lang(en) .quickSearch {
+    width: 27px;
+  }
+  .brand {
+    font-size: 17px;
+    letter-spacing: 0;
+  }
+  :lang(en) .brand {
+    font-size: 17px;
+  }
+  :lang(en) .location span,
+  .location span {
+    max-width: 2em;
+  }
+  :lang(en) #when {
+    font-size: 12px;
+    gap: 3px;
+  }
+  :lang(en) .sections button {
+    font-size: 12px;
+  }
+}
+
+/* Cilin in English. The quoted passages retain their original script. */
+.navShort {
+  display: none;
+}
+.readingGuide {
+  font: 400 15px/1.62 var(--sans);
+  color: var(--sub);
+  margin: 0 0 12px;
+}
+.readingGuide summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--primary);
+  padding: 4px 0;
+}
+.readingGuide summary > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.readingGuide summary > span svg {
+  margin-right: 3px;
+}
+.readingGuide summary::-webkit-details-marker {
+  display: none;
+}
+.readingGuide summary:hover {
+  color: var(--hot);
+}
+.readingGuide[open] summary > svg {
+  transform: rotate(180deg);
+}
+.readingGuide .guideBody {
+  margin-top: 10px;
+  padding: 17px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet);
+}
+.guideBody h3 {
+  margin: 23px 0 8px;
+  color: var(--text);
+  font: 500 22px/1.25 var(--serif);
+}
+.guideBody p,
+.guideBody dl,
+.guideBody dd {
+  margin: 0;
+}
+.guideBody dt,
+.guideBody b {
+  font-weight: 550;
+  color: var(--text);
+}
+.guideBody dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+.guideBody blockquote {
+  margin: 15px 0;
+  padding-left: 15px;
+  border-left: 2px solid var(--primary);
+  font: 400 18px/1.5 var(--serif);
+  color: var(--text);
+}
+.guideBody blockquote span {
+  display: block;
+  font: 400 21px/1.5 var(--script);
+  color: var(--hot);
+  margin-bottom: 5px;
+}
+.guideLinks {
+  margin: 10px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 15px;
+}
+.guideBody .guideHint {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+}
+.guideTerms dt span {
+  margin-right: 5px;
+  font: 500 20px/1 var(--script);
+  color: var(--hot);
+}
+.asterismIntro {
+  margin: 2px 0 20px;
+  font: 400 16px/1.55 var(--sans);
+}
+.asterismIntro > div {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+}
+.asterismIntro strong {
+  font: 500 24px/1.35 var(--script);
+  letter-spacing: 0.06em;
+  color: var(--hot);
+}
+.asterismIntro span {
+  color: var(--sub);
+  font: italic 18px/1.35 var(--serif);
+}
+.asterismIntro p {
+  margin: 0;
+  text-wrap: pretty;
+}
+:lang(en) .folio .reading {
+  padding-top: 20px;
+}
+:lang(en) .folio .readTitle h2 {
+  font: 500 clamp(26px, 2.3vw, 34px) / 1.16 var(--serif);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+:lang(en) .folio .shelfRegion,
+:lang(en) .folio .folioMeta {
+  letter-spacing: 0.01em;
+}
+:lang(en) .folio .readRow {
+  font-size: 14px;
+  padding-inline: 10px;
+}
+:lang(en) .folio .readRow small {
+  font-size: 12px;
+}
+:lang(en) .folio .chip,
+:lang(en) .folio .readerChip {
+  font-size: 13px;
+}
+:lang(en) .folio .cellNames {
+  font: 400 14px/1.6 var(--sans);
+  gap: 6px 12px;
+}
+:lang(en) .cellNames [lang] {
+  font: 500 16px/1.6 var(--script);
+}
+:lang(en) .folio .folioSort {
+  flex-wrap: wrap;
+}
+:lang(en) .folio .folioSort .selectWrap {
+  max-width: 100%;
+  min-width: 0;
+}
+:lang(en) .folio .entryTop > div {
+  gap: 3px 8px;
+  line-height: 1.48;
+}
+:lang(en) .folio .entryTop .context {
+  white-space: nowrap;
+}
+:lang(en) .folio .plateLink h3 {
+  font-family: var(--serif);
+  letter-spacing: 0;
+}
+:lang(en) .plateSeal,
+:lang(en) .folio .folioLine p,
+:lang(en) .folioQuote p,
+:lang(en) .snippet p {
+  font-family: var(--script);
+}
+:lang(en) .folio .readerTools input::placeholder {
+  font-size: 13px;
+}
+@media (max-width: 1000px) and (min-width: 851px) {
+  :lang(en) .folio .readTitle.withStars {
+    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) 95px auto;
+  }
+  :lang(en) .folio .reading {
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 610px) {
+  :lang(en) .folio .navLong {
+    display: none;
+  }
+  :lang(en) .folio .navShort {
+    display: inline;
+  }
+  :lang(en) .folio .navText {
+    flex: 1;
+    justify-content: space-between;
+    gap: 7px;
+  }
+  :lang(en) .folio .navItem {
+    font-size: 13px;
+  }
+  :lang(en) .folio .reading {
+    padding-top: 10px;
+  }
+  :lang(en) .folio .readTitle h2 {
+    font-size: 25px;
+  }
+  :lang(en) .folio .readTitle.withStars {
+    grid-template-columns: minmax(0, 1fr) minmax(85px, 27%);
+    gap: 5px;
+  }
+  :lang(en) .folio .folioMeta {
+    font-size: 12px;
+  }
+  :lang(en) .folio .folioStars {
+    height: 55px;
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  :lang(en) .folio .typeControls .readLink {
+    font-size: 0;
+    gap: 0;
+    width: 24px;
+  }
+  :lang(en) .folio .typeControls svg {
+    height: 17px;
+    width: 17px;
+  }
+  :lang(en) .folio .typeControls {
+    gap: 1px;
+  }
+  :lang(en) .folio .readNav {
+    gap: 16px;
+  }
+  :lang(en) .folio .entryTop .context {
+    font-size: 12px;
+  }
+  :lang(en) .folio .readPages {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  :lang(en) .folio .shortSelect {
+    max-width: 38%;
+  }
+  :lang(en) .folio .readLink {
+    line-height: 1.3;
+  }
+  :lang(en) .folio .moreEntries {
+    font-size: 14px;
+  }
+  :lang(en) .folio .readerChip {
+    font-size: 12px;
+  }
+  .asterismIntro {
+    font-size: 15px;
+    margin-bottom: 15px;
+  }
+  .asterismIntro > div {
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+  .asterismIntro strong {
+    font-size: 22px;
+  }
+  .asterismIntro span {
+    font-size: 16px;
+  }
+  .readingGuide {
+    font-size: 14px;
+    margin-bottom: 9px;
+  }
+  .readingGuide summary {
+    font-size: 13px;
+  }
+  .readingGuide .guideBody {
+    padding: 15px;
+  }
+  .guideBody dl {
+    display: block;
+  }
+  .guideBody dt {
+    margin-top: 11px;
+  }
+  .guideBody h3 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 430px) {
+  :lang(en) .location span {
+    max-width: 4em;
+  }
+}
+@media (max-width: 370px) {
+  :lang(en) .location span {
+    display: none;
+  }
+  :lang(en) .location svg:first-child {
+    display: block;
+  }
+  :lang(en) .folio .readNav {
+    gap: 8px;
+  }
+  :lang(en) .folio .navItem {
+    font-size: 12px;
+  }
+  :lang(en) .folio .folioRoute:has(.returnRead) {
+    flex-wrap: wrap;
+  }
+  :lang(en) .transport {
+    gap: 3px;
+  }
+  :lang(en) .transport .sq {
+    width: 26px;
+  }
+  :lang(en) .transport select {
+    font-size: 12px;
+    padding-left: 7px;
+  }
+  :lang(en) #lunation {
+    gap: 4px;
+  }
+  :lang(en) #moon {
+    width: 30px;
+    height: 30px;
+  }
+  :lang(en) #phase {
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+}
+
+:lang(en) .findHit span,
+:lang(en) .findHit small {
+  white-space: normal;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+:lang(en) .findHit span {
+  overflow: visible;
+}
+:lang(en) .findHit small {
+  min-width: 0;
+  text-align: right;
+  max-width: 56%;
+  font-size: 12px;
+}
+:lang(en) .entryCard .cardHeading {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  min-width: 0;
+  text-wrap: pretty;
+}
+:lang(en) #lunarPhases {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+:lang(en) #lunarPhases button {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+  gap: 5px;
+}
+:lang(en) #lunarPhases button span {
+  margin: auto;
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  :lang(en) .findHit {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) auto;
+    column-gap: 9px;
+    row-gap: 4px;
+    padding: 10px 6px;
+  }
+  :lang(en) .findHit small {
+    margin-left: 0;
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+    max-width: 100%;
+    justify-self: start;
+  }
+  :lang(en) .findHit svg {
+    grid-row: 1/3;
+    grid-column: 3;
+  }
+  :lang(en) .findHit .pip {
+    grid-row: 1;
+  }
+  :lang(en) .findHit span {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  :lang(en) #lunarPhases {
+    gap: 4px;
+  }
+  :lang(en) #lunarPhases button {
+    font-size: 11px;
+  }
+  :lang(en) #lunarPhases small {
+    font-size: 10px;
+  }
+  :lang(en) .entryCard .cardHeading {
+    font-size: 16px;
+  }
+}
+@media (max-width: 359px) {
+  :lang(en) #lunarPhases {
+    gap: 3px;
+  }
+  :lang(en) #lunarPhases button {
+    padding: 5px 0;
+    font-size: 10px;
+  }
+  :lang(en) #lunarPhases small {
+    font-size: 10px;
+  }
+  :lang(en) #lunarPhases canvas {
+    width: 29px;
+    height: 29px;
+  }
+}
+
+/* Sharing and optional further reading */
+.mapLinks,
+.readingActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mapLinks {
+  margin: 1px 19px 12px;
+}
+.mapLinks > .linkBook {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  margin: 0;
+}
+.copyChart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--sub);
+  background: transparent;
+}
+.copyChart:hover,
+.copyChart:focus-visible {
+  color: var(--primary);
+  background: var(--tint);
+  border-color: var(--primary);
+}
+.readingActions .copyChart {
+  height: 34px;
+  width: 34px;
+  flex-basis: 34px;
+}
+.copyNote {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--raised);
+  color: var(--hot);
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.observingNote {
+  color: var(--sub);
+  margin: -4px 0 14px;
+  font: 400 14px/1.5 var(--sans);
+  container-type: inline-size;
+}
+.observingNote summary {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 37px;
+  width: fit-content;
+  padding-right: 8px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 5px;
+}
+.observingNote summary::-webkit-details-marker {
+  display: none;
+}
+.observingNote summary svg:first-child {
+  color: var(--aqua);
+}
+.observingNote summary:hover,
+.observingNote[open] summary {
+  color: var(--text);
+}
+.observingNote summary:focus-visible,
+.nextReading a:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 3px;
+}
+.observingNote[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.observingBody {
+  padding: 13px 19px 5px;
+  margin: 5px 0 20px;
+  background:
+    radial-gradient(
+      ellipse at 3% 40%,
+      color-mix(in srgb, var(--aqua) 5%, transparent),
+      transparent 75%
+    ),
+    var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.noteMeta,
+.nextReading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.noteLocation {
+  font-weight: 550;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.noteMeta time {
+  font-variant-numeric: tabular-nums;
+}
+.noteSky {
+  display: grid;
+  grid-template-columns: 80px minmax(156px, 0.88fr) minmax(200px, 1.8fr);
+  align-items: center;
+  gap: 12px 23px;
+  margin: 11px 0 13px;
+}
+.noteDial {
+  width: 100%;
+  display: block;
+}
+.noteScope {
+  color: var(--aqua);
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.noteReading {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.noteReading b {
+  font-weight: 550;
+  color: var(--text);
+  white-space: nowrap;
+}
+.folio .observingNote .noteHint {
+  border-left: 1px solid var(--border);
+  padding-left: 23px;
+  margin: 0;
+  color: var(--sub);
+  font: 400 14px/1.65 var(--sans);
+  letter-spacing: normal;
+}
+.nextReading {
+  border-top: 1px solid var(--line);
+  padding: 4px 0 0;
+}
+.nextReading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 5px;
+  color: var(--aqua);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.nextReading a svg {
+  flex: none;
+}
+.nextReading a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@container (max-width: 575px) {
+  .observingNote summary {
+    min-height: 42px;
+  }
+  .observingBody {
+    padding: 12px 14px 4px;
+  }
+  .noteSky {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 8px 18px;
+    margin-bottom: 10px;
+  }
+  .folio .observingNote .noteHint {
+    grid-column: 1/-1;
+    border: none;
+    padding-left: 0;
+  }
+  .nextReading {
+    padding-top: 5px;
+    column-gap: 8px;
+  }
+  .nextReading a {
+    min-height: 42px;
+  }
+}
+@container (max-width: 387px) {
+  .noteSky {
+    grid-template-columns: 62px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .nextReading:lang(en) {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-top: 10px;
+    row-gap: 0;
+  }
+}
+@container (max-width: 275px) {
+  .noteSky {
+    grid-template-columns: 50px minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .noteReading {
+    font-size: 12px;
+  }
+}
+@media print {
+  .observingNote {
+    display: none;
+  }
+}
+@media (max-width: 1110px) and (min-width: 851px) {
+  .mapLinks {
+    margin-bottom: 4px;
+  }
+  .mapLinks .copyChart {
+    height: 35px;
+    width: 35px;
+    flex-basis: 35px;
+  }
+}
+@media (max-width: 610px) {
+  .folio .readTitle.withStars:has(.readingActions) {
+    grid-template-columns: minmax(0, 1fr) 26%;
+    gap: 6px;
+  }
+  .folio .readTitle.withStars:has(.readingActions) .folioStars {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .readingActions .toSky {
+    border: none;
+    padding-inline: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .readingActions .copyChart {
+    height: 30px;
+    width: 30px;
+    flex-basis: 30px;
+    border: 0;
+  }
+}
+
+/* English close readings. Keep the source line, its meaning and the passage link together. */
+.readingNote {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 17px 22px 13px;
+  background: linear-gradient(118deg, var(--tint), transparent 85%), var(--paper);
+  margin: 0 0 19px;
+  color: var(--text);
+  font: 400 15px/1.5 var(--sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  letter-spacing: normal;
+  text-wrap: pretty;
+}
+.readingNote.guideFocus {
+  margin-top: 15px;
+  margin-bottom: 14px;
+}
+.readingMeta,
+.noteTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 9px;
+}
+.readingMeta > span {
+  display: inline-flex;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 570;
+  line-height: 1.45;
+  color: var(--aqua);
+  letter-spacing: 0.09em;
+  align-items: center;
+  text-transform: uppercase;
+}
+.readingMeta > small {
+  color: var(--sub);
+  font: 400 12px/1.6 var(--mono);
+}
+.noteOriginal {
+  margin: 11px 0 2px;
+  font: 500 calc(var(--bookSize) + 3px) / 1.55 var(--script);
+  letter-spacing: 0.05em;
+  color: var(--hot);
+}
+.noteEnglish {
+  font: 400 calc(var(--bookSize) + 5px) / 1.32 var(--serif);
+  letter-spacing: -0.016em;
+}
+.noteComment {
+  margin-top: 7px;
+  max-width: 72ch;
+  font: 400 max(15px, calc(var(--bookSize) - 3px)) / 1.5 var(--sans);
+  color: var(--sub);
+}
+.noteTools {
+  margin-top: 13px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.noteTools > .readLink:last-child {
+  margin-left: auto;
+}
+.noteTools .readLink,
+.wordHelp .readLink {
+  min-height: 32px;
+  height: auto;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.noteTools .noteSelect {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+.noteSelect select {
+  font: 400 13px/1.35 var(--sans);
+  color: var(--text);
+  min-height: 33px;
+  max-width: 100%;
+}
+.wordHelp {
+  margin: 4px 0;
+  color: var(--sub);
+  font: 400 14px/1.5 var(--sans);
+}
+.wordHelp.inText {
+  margin: -2px 0 8px 66px;
+}
+.wordHelp summary {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  color: var(--aqua);
+  font-size: 13px;
+  line-height: 30px;
+  cursor: pointer;
+}
+.wordHelp summary::-webkit-details-marker {
+  display: none;
+}
+.wordHelp[open] summary svg {
+  transform: rotate(180deg);
+}
+.wordHelp summary:hover,
+.wordHelp[open] summary {
+  color: var(--text);
+}
+.wordBody {
+  margin: 3px 0 15px;
+  padding: 13px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.wordBody dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0;
+}
+.wordBody dt,
+.wordLine > span {
+  color: var(--text);
+}
+.wordBody dt [lang],
+.wordLine > span {
+  display: inline-block;
+  font: 500 18px/1.6 var(--script);
+  color: var(--hot);
+  margin-right: 5px;
+}
+.wordBody dd {
+  margin: 0;
+}
+.wordBody .wordLine:not(:last-child) {
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.wordLine > div {
+  margin-top: 3px;
+  font: 400 17px/1.5 var(--serif);
+  color: var(--text);
+}
+.folio .snippet.englishHit > div,
+.folio .snippet .hitReading {
+  font: 400 19px/1.45 var(--serif);
+  letter-spacing: normal;
+  color: var(--text);
+  margin-top: 5px;
+}
+.folio .snippet.englishHit small {
+  display: block;
+  margin-top: 6px;
+  font: 400 15px/1.5 var(--sans);
+  color: var(--sub);
+}
+@media (max-width: 710px) {
+  .readingNote {
+    padding: 13px 15px 10px;
+    margin-bottom: 14px;
+  }
+  .readingMeta > span {
+    font-size: 11px;
+    letter-spacing: 0.065em;
+  }
+  .readingMeta > small {
+    font-size: 11px;
+  }
+  .noteOriginal {
+    margin-top: 8px;
+  }
+  .noteEnglish {
+    font-size: calc(var(--bookSize) + 3px);
+  }
+  .noteTools .readLink {
+    min-height: 36px;
+  }
+  .noteTools {
+    gap: 3px 6px;
+    padding-top: 7px;
+    margin-top: 10px;
+  }
+  .wordHelp.inText {
+    margin-left: 0;
+  }
+  .wordBody dl {
+    display: block;
+  }
+  .wordBody dd:not(:last-child) {
+    margin-bottom: 9px;
+  }
+}
+
+@media (max-width: 359px), (max-width: 560px) and (max-height: 749px) {
+  .guidedHead {
+    display: flex;
+    flex-direction: column;
+  }
+  .guidedHead > .readingNote {
+    order: -1;
+    margin-bottom: 12px;
+  }
+  :lang(en) .folio .readTitle.withStars {
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  :lang(en) .folio .readTitle.withStars .folioMeta {
+    font-size: 11px;
+    letter-spacing: normal;
+  }
+  :lang(en) .folio .readTitle.withStars h2 {
+    font-size: 23px;
+  }
+  .readingNote {
+    padding-inline: 12px;
+    padding-top: 11px;
+  }
+  .noteOriginal {
+    margin-top: 5px;
+  }
+  .noteComment {
+    font-size: max(14px, calc(var(--bookSize) - 4px));
+    line-height: 1.45;
+  }
+  .noteTools .noteSelect {
+    flex: 1 1 117px;
+  }
+  .noteTools .noteSelect select {
+    padding-inline: 8px 19px;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+  .noteTools .readLink {
+    font-size: 13px;
+  }
+  .readingGuide .guideBody {
+    padding-inline: 12px;
+  }
+}
+
+.degreeReading {
+  margin: 8px 0 11px;
+  padding: 1px 0 2px 13px;
+  border-left: 2px solid var(--aqua);
+  color: var(--text);
+  font: 400 max(15px, calc(var(--bookSize) - 3px)) / 1.55 var(--sans);
+  overflow-wrap: anywhere;
+}
+.degreeReading > span {
+  color: var(--hot);
+  margin-right: 7px;
+  font: 500 var(--bookSize) / 1.5 var(--script);
+}
+.wordBody .degreeReading {
+  margin-top: 0;
+}
+
+.guideBar {
+  position: relative;
+}
+.guideBar:has(.browseNotes) summary {
+  width: max-content;
+  max-width: calc(100% - 153px);
+  gap: 7px;
+}
+.guideBar .browseNotes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 30px;
+  font-size: 14px;
+  color: var(--aqua);
+}
+.guideBar .browseNotes:hover {
+  color: var(--text);
+}
+@media (max-width: 560px) {
+  .guideBar .browseNotes {
+    font-size: 13px;
+  }
+  .guideBar:has(.browseNotes) summary {
+    max-width: calc(100% - 141px);
+    gap: 3px;
+  }
+}
+@media (max-width: 370px) {
+  .guideBar .browseNotes,
+  .guideBar .readingGuide summary {
+    font-size: 12px;
+  }
+  .guideBar:has(.browseNotes) summary {
+    max-width: calc(100% - 129px);
+  }
+  .guideBar .readingGuide summary > span svg {
+    display: none;
   }
 }

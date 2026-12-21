@@ -40,8 +40,9 @@
   }
   const mansions = Array.from('角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸')
   const startingHips = [
-    65474, 69427, 72622, 78265, 80112, 82514, 88635, 92041, 100345, 102618, 106278, 109074, 113963, 1067,
-    4463, 8903, 12719, 17499, 20889, 26207, 26727, 30343, 41822, 42313, 46390, 48356, 53740, 59803,
+    65474, 69427, 72622, 78265, 80112, 82514, 88635, 92041, 100345, 102618, 106278, 109074, 113963,
+    1067, 4463, 8903, 12719, 17499, 20889, 26207, 26727, 30343, 41822, 42313, 46390, 48356, 53740,
+    59803,
   ]
   const zodiac = ['苍龙', '玄武', '白虎', '朱雀']
   const sectors = [
@@ -122,7 +123,14 @@
       .replaceAll('張', '张')
       .replaceAll('鬥', '斗')
   const atlasCache = new Map()
-  const field = X.field.map(([hip, ra, dec, mag, ci]) => ({ hip, ra, dec, mag, ci, p: sphere(ra, dec) }))
+  const field = X.field.map(([hip, ra, dec, mag, ci]) => ({
+    hip,
+    ra,
+    dec,
+    mag,
+    ci,
+    p: sphere(ra, dec),
+  }))
   const catalog = new Map(field.filter((x) => x.hip).map((s) => [String(s.hip), s]))
   const keyFor = (n) => X.atlases.aliases[n] || n
   function makeAtlas(id) {
@@ -133,9 +141,11 @@
       stars = raw.stars.map(([hip, names, x, y, z, a, b, c, plx, rv], i) => {
         const v = unit([x, y, z]),
           base = catalog.get(hip)
-        const drift = [a, b, c].map(
-          (speed, k) => ((speed + (v[k] * (plx * 0.02) * (rv * 0.1)) / 4.74047) * D) / 3600000000,
-        )
+        // Catalogue units: 0.02 mas for parallax, 0.1 km/s for radial velocity.
+        // The tangential components are in microarcseconds per Julian year.
+        const parallax = (Math.max(0, plx || 0) * 0.02 * D) / 3600000
+        const radial = (parallax * (rv || 0) * 0.1) / 4.74047
+        const drift = [a, b, c].map((speed, k) => (speed * D) / 3600000000 + v[k] * radial)
         const entry = {
           i,
           hip,
@@ -144,6 +154,7 @@
           ci: base?.ci ?? 0.38,
           v,
           drift,
+          parallax,
           owners: [],
         }
         starMap.set(hip, entry)
@@ -163,6 +174,7 @@
           mag: 3.4,
           v: sphere(ra, dec),
           drift: [0, 0, 0],
+          parallax: 0,
           owners: [],
           cluster: true,
         }
@@ -197,10 +209,12 @@
       })
     }
     const byName = new Map(groups.map((g) => [g.name, g]))
-    const lookup = (name) =>
-      byName.get(name) ||
-      groups.find((g) => keyFor(g.name) === keyFor(name)) ||
-      groups.find((g) => g.core === shortName(name))
+    const lookup = (name) => {
+      const exact = byName.get(name) || groups.find((g) => keyFor(g.name) === keyFor(name))
+      // 不把轸宿的土司空降为同名的奎宿星官。
+      if (exact || shortName(name) === '土司空') return exact
+      return groups.find((g) => g.core === shortName(name))
+    }
     const value = { id, stars, groups, starMap, others, byName, lookup, epoch: raw.epoch }
     atlasCache.set(id, value)
     return value
@@ -220,14 +234,38 @@
       east = sphere(lst + 90, 0)
     return { t, lst, zenith, east, north: cross(zenith, east), ...observer }
   }
-  // Stars are propagated at the observation instant. The input tangent velocities use microarcseconds / year.
+  // First propagate in barycentric J2000 axes, then apply annual parallax,
+  // relativistic aberration and the rotation to the true equator of date.
+  function apparentFrame(t) {
+    const rot = A.Rotation_EQJ_EQD(t).rot
+    const earth = A.BaryState('Earth', t)
+    const beta = [earth.vx, earth.vy, earth.vz].map((s) => s / A.C_AUDAY)
+    const invGamma = Math.sqrt(1 - dot(beta, beta))
+    function apparent(v, motion, years = 0, parallax = 0) {
+      const ray = motion
+        ? unit([
+            v[0] + motion[0] * years - earth.x * parallax,
+            v[1] + motion[1] * years - earth.y * parallax,
+            v[2] + motion[2] * years - earth.z * parallax,
+          ])
+        : v
+      const f = 1 + dot(beta, ray) / (1 + invGamma)
+      return rotate(
+        rot,
+        unit([
+          ray[0] * invGamma + beta[0] * f,
+          ray[1] * invGamma + beta[1] * f,
+          ray[2] * invGamma + beta[2] * f,
+        ]),
+      )
+    }
+    return { rot, apparent }
+  }
   function fixedFrame(atlas, site) {
     const t = site.t,
       y = (t.tt + 2451545 - atlas.epoch) / 365.25
-    const rot = A.Rotation_EQJ_EQD(t).rot
-    const points = atlas.stars.map(({ v, drift }) =>
-      rotate(rot, unit([v[0] + drift[0] * y, v[1] + drift[1] * y, v[2] + drift[2] * y])),
-    )
+    const { rot, apparent } = apparentFrame(t)
+    const points = atlas.stars.map(({ v, drift, parallax }) => apparent(v, drift, y, parallax))
     const groups = atlas.groups.map((g) => {
       const p = sum(g.members.map((i) => points[i]))
       const radius = Math.max(0, ...g.members.map((i) => gap(points[i], p)))
@@ -235,7 +273,7 @@
     })
     const limits = startingHips.map((hip, i) => {
       const s = atlas.starMap.get(String(hip))
-      const p = s ? points[s.i] : rotate(rot, catalog.get(String(hip)).p)
+      const p = s ? points[s.i] : apparent(catalog.get(String(hip)).p)
       return { name: mansions[i], angle: read(p).ra, hip, index: i }
     })
     const sorted = [...limits].sort((a, b) => a.angle - b.angle)
@@ -247,7 +285,7 @@
     }
     const chen = divisions(limits[mansions.indexOf('虚')].angle)
     const sectorAt = (ra) => chen[Math.floor(mod(ra - chen[0].start + 1e-10) / 30) % 12]
-    return { rot, points, groups, limits, sorted, mansionAt, chen, sectorAt }
+    return { rot, apparent, points, groups, limits, sorted, mansionAt, chen, sectorAt }
   }
   // Minor arc distance via projection onto the plane spanned by two unit endpoints.
   function nearest(atlas, frame, p, opt = {}) {
@@ -282,18 +320,31 @@
     const angle = gap(p, best.p)
     return angle > (opt.limit ?? 180) ? null : { ...best, angle, group: atlas.groups[best.i] }
   }
+  // 月孛取平远月点。先在平均白道上量出距升交点的角度，再转到当日真黄道。
+  // 平均近地点和平均交点使用 TT 儒略世纪；黄经章动只加一次。
+  function meanApogee(t) {
+    const u = t.tt / 36525
+    const apsis = 263.3532465 + u * (4069.0137287 + u * (-0.01032 + u * (-1 / 80053 + u / 18999000)))
+    const asc = 125.0445479 + u * (-1934.1362891 + u * (0.0020754 + u * (1 / 467441 - u / 60616000)))
+    const angle = (apsis - asc) * D
+    const tilt = 5.1453964 * D
+    const arc = Math.atan2(Math.sin(angle) * Math.cos(tilt), Math.cos(angle)) / D
+    return {
+      lon: mod(asc + arc + A.e_tilt(t).dpsi / 3600),
+      lat: Math.asin(Math.sin(angle) * Math.sin(tilt)) / D,
+    }
+  }
   function pointsOfOrbit(t) {
-    const T = t.tt / 36525
     const d = A.RotateState(A.Rotation_EQJ_ECT(t), A.GeoMoonState(t))
     const n = cross([d.x, d.y, d.z], [d.vx, d.vy, d.vz])
     const node = mod(Math.atan2(n[0], -n[1]) / D)
-    const apogee = mod(83.3532465 + 4069.0137287 * T - 0.01032 * T * T + 180)
     const qi = mod(230.5 + (360 * (t.ut + 9059.8333333)) / 10227.1792)
-    return [node, mod(node + 180), qi, apogee]
+    return [{ lon: node, lat: 0 }, { lon: mod(node + 180), lat: 0 }, { lon: qi, lat: 0 }, meanApogee(t)]
   }
   const moonNames = ['朔月', '蛾眉月', '上弦月', '盈凸月', '望月', '亏凸月', '下弦月', '残月']
   function extraPoint(t, i) {
-    return rotate(A.Rotation_ECT_EQD(t).rot, sphere(pointsOfOrbit(t)[i - 7], 0))
+    const { lon, lat } = pointsOfOrbit(t)[i - 7]
+    return rotate(A.Rotation_ECT_EQD(t).rot, sphere(lon, lat))
   }
   function phase(t) {
     const angle = A.MoonPhase(t),
@@ -314,6 +365,9 @@
       date: s.slice(0, 10),
       clock: s.slice(11),
       lunar: l.getMonthInChinese() + '月' + l.getDayInChinese(),
+      lunarMonth: Math.abs(l.getMonth()),
+      leap: l.getMonth() < 0,
+      lunarDay: l.getDay(),
       pillars: p.toString().split(' '),
     }
   }
@@ -343,8 +397,9 @@
         mag = A.Illumination(body, t).mag
         if (i >= 2) retro = short(A.Ecliptic(A.GeoVector(body, t.AddDays(0.02), true)).elon - lon) < 0
       } else {
-        lon = extras[i - 7]
-        p = geo = rotate(orbit, sphere(lon, 0))
+        lon = extras[i - 7].lon
+        lat = extras[i - 7].lat
+        p = geo = rotate(orbit, sphere(lon, lat))
       }
       return {
         i,
@@ -391,7 +446,13 @@
     return houses.map((name, i) => {
       const lon = mod(f.pillars[origin].lon + 30 * i),
         p = rotate(f.orbit, sphere(lon, 0))
-      return { name, lon, p, hit: nearest(f.atlas, f.frame, p, f.options), mansion: f.frame.mansionAt(p) }
+      return {
+        name,
+        lon,
+        p,
+        hit: nearest(f.atlas, f.frame, p, f.options),
+        mansion: f.frame.mansionAt(p),
+      }
     })
   }
   function degrees(d) {
@@ -433,6 +494,9 @@
     makeAtlas,
     memberName,
     makeSite,
+    apparentFrame,
+    meanApogee,
+    pointsOfOrbit,
     fixedFrame,
     nearest,
     extraPoint,

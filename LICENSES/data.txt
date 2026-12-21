@@ -14,3 +14,6 @@ Solar System Scope. Resampled spherical maps. https://www.solarsystemscope.com/t
 Moon surface · NASA GSFC SVS / Ernie Wright, LRO, LROC (NASA/GSFC/Arizona State University).
 
 These notices apply to the identified materials only.
+
+English star aliases and romanized names in data/asterisms.js include
+adaptations from the HYG and Stellarium data sets listed above (CC BY-SA 4.0).

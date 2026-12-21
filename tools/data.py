@@ -2,6 +2,7 @@
 """Convert compact data scripts to editable UTF-8 JSON and back without evaluating code."""
 import argparse
 import json
+from bisect import bisect_right
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,9 +27,82 @@ def encode(name, data):
     return prefix(name) + payload + ";\n"
 
 
+def validate_library(book):
+    """Resolve every reference against the unique ordered text before writing the site."""
+    volumes, paragraphs = book["volumes"], book["paragraphs"]
+    if book["format"] != 2 or len(volumes) != 61:
+        raise ValueError("书库格式或卷目数不符")
+    starts = []
+    cursor = 0
+    for title, begin, end in volumes:
+        if not title or cursor != begin or not begin < end <= len(paragraphs):
+            raise ValueError(f"卷目不连续 {title}")
+        starts.append(begin)
+        cursor = end
+    if cursor != len(paragraphs):
+        raise ValueError("末卷结束位置与正文不符")
+    tags = {"head", "credit", "lead", "text", "verse", "topic", "degree", "end", "judgment", "diagram"}
+    for i, (kind, text) in enumerate(paragraphs):
+        if (kind not in tags or not isinstance(text, str) or not text.strip()
+                or "\ufffd" in text or "\x00" in text):
+            raise ValueError(f"段落有误 P{i+1}")
+        if kind == "diagram" and len(text.splitlines()) != 13:
+            raise ValueError(f"主事图应有标题和十二格 P{i+1}")
+
+    def span(begin, end):
+        if not (type(begin) is int and type(end) is int and 0 <= begin < end <= len(paragraphs)):
+            raise ValueError(f"无效区间 {begin}..{end}")
+        v = bisect_right(starts, begin) - 1
+        if end > volumes[v][2]:
+            raise ValueError(f"条目跨卷 P{begin+1}")
+        return v
+
+    seen, slots = set(), set()
+    for mansion, number, label, hits in book["degrees"]:
+        if not label.startswith(mansion) or not hits or (mansion, number) in slots:
+            raise ValueError(f"空缺或重复的度位 {label}")
+        slots.add((mansion, number))
+        prev = 0
+        for volume, begin, end in hits:
+            if (span(begin, end) != volume or not prev < volume <= 48 or volume < 5
+                    or begin in seen or paragraphs[begin][0] != "degree"):
+                raise ValueError(f"逐度图说索引有误 {label} / P{begin+1}")
+            prev = volume
+            seen.add(begin)
+    if len(slots) != 360 or len({m for m, _ in slots}) != 28:
+        raise ValueError("宿度应覆盖二十八宿和三百六十个度位")
+    if seen != {i for i, (kind, _) in enumerate(paragraphs) if kind == "degree"}:
+        raise ValueError("有逐度图说未收录")
+    prev = -1
+    for begin, end, label in book["poems"]:
+        v = span(begin, end)
+        if not label or begin < prev or v not in (3, 4, *range(49, 60)):
+            raise ValueError(f"诗诀索引有误 P{begin+1}")
+        prev = end
+    for label, refs in book["stars"].items():
+        prev = -1
+        for role, begin, end, word in refs:
+            span(begin, end)
+            if (begin <= prev or role not in {"title", "mention", "poem", "degree", "group", "figure", "related"}
+                    or not word or not any(word in txt for _, txt in paragraphs[begin:end])):
+                raise ValueError(f"星官引文有误 {label} / P{begin+1}")
+            prev = begin
+    names = book["names"]
+    if names.get("土司空") != names.get("土司空(奎宿)") or names["土司空"] == names["土司空(轸宿)"]:
+        raise ValueError("土司空应按奎宿、轸宿分别关联")
+    if not all(isinstance(x, str) and x for x in names.values()):
+        raise ValueError("星官检索名缺失")
+    if not set(book["stars"]).issubset(set(names.values())):
+        raise ValueError("存在无法由星表名称检索的条目")
+    charts = [s.splitlines() for kind, s in paragraphs if kind == "diagram"]
+    if (len(charts) != 9 or len({rows[0] for rows in charts}) != 9
+            or any(not cell.strip() for rows in charts for cell in rows)):
+        raise ValueError("请核对九幅三垣主事图及各格名目")
+
+
 def validate(name, data):
     required = {
-        "library": {"index", "poems", "volumes", "entries", "degrees"},
+        "library": {"format", "volumes", "paragraphs", "degrees", "poems", "names", "stars"},
         "atlases": {"catalogues", "aliases"},
     }
     if name in required:
@@ -45,13 +119,7 @@ def validate(name, data):
                 if any(not 0 <= i < len(table["stars"]) for row in lines for i in row):
                     raise ValueError(f"Invalid star index in {key} / {label}")
     if name == "library":
-        links = data["index"]["lodgeBook"]
-        for mansion, objects in links["byMansion"].items():
-            for label, references in objects.items():
-                for degree, offset, volume, section in references:
-                    target = data["entries"][mansion][degree][offset]
-                    if target["title"] != links["sets"][section] or target["volume"] != volume:
-                        raise ValueError(f"Check {mansion} / {degree} / {label}")
+        validate_library(data)
 
 
 def main():

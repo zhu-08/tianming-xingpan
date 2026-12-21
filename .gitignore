@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 *.tmp
 *.log
+*.sqlite3
 .venv/
 editable/
 天命星盘-离线版.html
